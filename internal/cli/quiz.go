@@ -58,7 +58,7 @@ func runQuiz(run quizRun) int {
 	if err != nil {
 		return fail(err)
 	}
-	if hit && entry.Passed && quiz.MultipleChoiceReady(entry.Generated) && !again {
+	if hit && entry.Cleared() && !again {
 		fmt.Fprintln(os.Stderr, "shipquiz: this diff already passed")
 		if hook {
 			quiz.ClearHeldPush(root)
@@ -89,7 +89,11 @@ func runQuiz(run quizRun) int {
 		fmt.Fprintln(os.Stderr, "shipquiz: no cached quiz for this diff")
 		return 1
 	} else {
-		next, code, ok := generateQuiz(cfg, diff, hook, con)
+		next, code, ok := generateQuiz(cfg, diff, hook, con, func() {
+			// No quiz means the push goes ahead, now and next time.
+			storeQuiz(key, quiz.NoQuizEntry())
+			cleared()
+		})
 		if !ok {
 			return code
 		}
@@ -208,7 +212,8 @@ func holdPush(root string, refs []quiz.Ref) int {
 }
 
 // generateQuiz writes the first quiz for this diff. ok is false when the caller should return code.
-func generateQuiz(cfg config.Config, diff quiz.Diff, hook bool, con console) (quiz.Generated, int, bool) {
+// noQuiz runs when no confident quiz could be written for the change.
+func generateQuiz(cfg config.Config, diff quiz.Diff, hook bool, con console, noQuiz func()) (quiz.Generated, int, bool) {
 	var generated quiz.Generated
 	var genCtx context.Context
 	err := modelCall(cfg, "generating questions", func(ctx context.Context, client llm.Client) error {
@@ -220,6 +225,9 @@ func generateQuiz(cfg config.Config, diff quiz.Diff, hook bool, con console) (qu
 	if err != nil {
 		if genCtx == nil {
 			genCtx = context.Background()
+		}
+		if errors.Is(err, quiz.ErrNoConfidentQuiz) {
+			noQuiz()
 		}
 		return quiz.Generated{}, generationFailure(err, genCtx, hook, con, cfg), false
 	}

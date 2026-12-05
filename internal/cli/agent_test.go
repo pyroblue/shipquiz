@@ -94,7 +94,7 @@ func agentRepo(t *testing.T) (quiz.Diff, string) {
 func TestAgentQuizPrintsQuestionsWithoutTheAnswerKey(t *testing.T) {
 	diff, _ := agentRepo(t)
 	var out bytes.Buffer
-	if code := runAgentQuiz(&out, diff, false, false); code != 0 {
+	if code := runAgentQuiz(&out, diff, false, false, false); code != 0 {
 		t.Fatalf("exit %d: %s", code, out.String())
 	}
 	for _, leak := range []string{"correct", "SECRET", "explanation", "choice_notes", "Only Max moved"} {
@@ -117,7 +117,7 @@ func TestAgentQuizPrintsQuestionsWithoutTheAnswerKey(t *testing.T) {
 func TestAnswerGradesLocallyAndHoldsTheMenuForTheDeveloper(t *testing.T) {
 	diff, key := agentRepo(t)
 	var out bytes.Buffer
-	runAgentQuiz(&out, diff, false, false)
+	runAgentQuiz(&out, diff, false, false, false)
 
 	out.Reset()
 	if code := answerQuiz(&out, diff, false, []int{1, 1}); code != 1 {
@@ -162,7 +162,7 @@ func TestAnswerGradesLocallyAndHoldsTheMenuForTheDeveloper(t *testing.T) {
 	}
 
 	out.Reset()
-	runAgentQuiz(&out, diff, false, false)
+	runAgentQuiz(&out, diff, false, false, false)
 	if !strings.Contains(out.String(), `"status": "passed"`) {
 		t.Fatalf("after a pass = %s", out.String())
 	}
@@ -212,5 +212,24 @@ func TestManualQuizPrefersTheHeldPush(t *testing.T) {
 	}
 	if diff.Base != hookDiff.Base || diff.Head != hookDiff.Head || diff.Text != hookDiff.Text {
 		t.Fatal("manual quiz should ask about exactly the held push")
+	}
+}
+
+func TestNoQuizIsRememberedSoTheNextPushIsntHeld(t *testing.T) {
+	diff, key := agentRepo(t)
+	if err := quiz.StoreEntry(key, quiz.NoQuizEntry()); err != nil {
+		t.Fatal(err)
+	}
+	entry, _, _ := quiz.LoadEntry(key)
+	if !entry.Cleared() {
+		t.Fatal("a no-quiz change should be cleared to push")
+	}
+	var out bytes.Buffer
+	if code := runAgentQuiz(&out, diff, false, false, false); code != 0 || !strings.Contains(out.String(), `"status": "passed"`) {
+		t.Fatalf("exit %d: %s", code, out.String())
+	}
+	out.Reset()
+	if code := answerQuiz(&out, diff, false, []int{1}); code != 0 || !strings.Contains(out.String(), "no quiz") {
+		t.Fatalf("exit %d: %s", code, out.String())
 	}
 }

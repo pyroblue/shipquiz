@@ -48,7 +48,7 @@ const agentInstructions = "Show the developer each question with its three numbe
 	"Don't answer for them, hint, or read the code to work it out. " +
 	"Then run `shipquiz answer` with their picks in question order, like `shipquiz answer 2,1`."
 
-func runAgentQuiz(out io.Writer, diff quiz.Diff, again, retry bool) int {
+func runAgentQuiz(out io.Writer, diff quiz.Diff, held, again, retry bool) int {
 	root, _ := gitx.Root()
 	cfg, err := config.LoadForRepo(root)
 	if err != nil {
@@ -67,7 +67,7 @@ func runAgentQuiz(out io.Writer, diff quiz.Diff, again, retry bool) int {
 		return fail(err)
 	}
 	ready := hit && quiz.MultipleChoiceReady(entry.Generated)
-	if ready && entry.Passed && !again && !retry {
+	if hit && entry.Cleared() && !again && !retry {
 		return printAgent(out, agentQuiz{Status: "passed", Message: "This change already passed. Push whenever you're ready."})
 	}
 
@@ -106,6 +106,11 @@ func runAgentQuiz(out io.Writer, diff quiz.Diff, again, retry bool) int {
 		})
 		switch {
 		case errors.Is(err, quiz.ErrNoConfidentQuiz):
+			// The push goes ahead, so the hook mustn't hold it again.
+			storeQuiz(key, quiz.NoQuizEntry())
+			if held {
+				quiz.ClearHeldPush(root)
+			}
 			return printAgent(out, agentQuiz{Status: "skipped", Message: "Couldn't write questions I'm confident about for this change, so no quiz this time. Push whenever you're ready."})
 		case errors.Is(err, errNoKey):
 			return fail(errors.New("no API key. The developer needs to run shipquiz setup in a terminal"))
@@ -189,6 +194,10 @@ func answerQuiz(out io.Writer, diff quiz.Diff, held bool, picks []int) int {
 	entry, hit, err := quiz.LoadEntry(key)
 	if err != nil {
 		return fail(err)
+	}
+	if hit && entry.NoQuiz {
+		fmt.Fprintln(out, "There's no quiz for this change. Push whenever you're ready.")
+		return 0
 	}
 	if !hit || !quiz.MultipleChoiceReady(entry.Generated) {
 		return fail(errors.New("no quiz is waiting for this change. If the code changed since the questions were asked, run shipquiz quiz --json again"))

@@ -240,7 +240,7 @@ func cmdQuiz(args []string) int {
 		fmt.Fprintln(os.Stderr, "shipquiz: quizzing the push that's on hold")
 	}
 	if *asJSON {
-		return runAgentQuiz(os.Stdout, diff, *again, *retry)
+		return runAgentQuiz(os.Stdout, diff, held, *again, *retry)
 	}
 	return runQuiz(quizRun{diff: diff, cachedOnly: *cached, again: *again, held: held})
 }
