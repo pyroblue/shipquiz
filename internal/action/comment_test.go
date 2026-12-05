@@ -85,3 +85,34 @@ func TestNumberRepliesAndRetry(t *testing.T) {
 		t.Fatal("retry reply")
 	}
 }
+
+// The wait note sits right under the box it's about, so the author knows the
+// tick worked and roughly how long the result takes.
+func TestWaitNotesFollowTheirBoxes(t *testing.T) {
+	asking := renderAsking("b", Marker{}, nil, "")
+	missed := renderMissed("b", Marker{}, quiz.Evaluation{}, "")
+	for _, c := range []struct{ body, box, note string }{
+		{asking, "<!-- sq:submit -->", lockInWait},
+		{missed, "<!-- sq:retry -->", retryWait},
+	} {
+		box := strings.Index(c.body, c.box)
+		note := strings.Index(c.body, c.note)
+		if box < 0 || note < 0 || note < box {
+			t.Fatalf("note should follow %s:\n%s", c.box, c.body)
+		}
+		if between := c.body[box+len(c.box) : note]; strings.TrimSpace(between) != "" {
+			t.Fatalf("something sits between %s and its note: %q", c.box, between)
+		}
+		if strings.Count(c.body, "30 seconds") != 1 {
+			t.Fatalf("timing said more than once:\n%s", c.body)
+		}
+		// A blank line keeps the note out of the task list item, as its own paragraph.
+		if !strings.Contains(c.body, c.box+"\n\n"+c.note) {
+			t.Fatalf("note isn't its own paragraph:\n%s", c.body)
+		}
+	}
+	// The workflow only starts a run for a ticked box, never for the note.
+	if readTicks(asking).Submit || readTicks(missed).Retry {
+		t.Fatal("the note reads as a tick")
+	}
+}

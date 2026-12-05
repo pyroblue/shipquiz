@@ -51,6 +51,14 @@ const (
 	retryLabel  = "**Try fresh questions on what I missed**"
 )
 
+// What happens after the author ticks a box. A run takes about 10 to 30
+// seconds to start and finish, and GitHub doesn't always show an edited
+// comment without a refresh.
+const (
+	lockInWait = "⏳ After you lock it in, give it about 30 seconds. This comment will update with your result. If it hasn't changed, refresh the page."
+	retryWait  = "⏳ After you tick it, give it about 30 seconds for fresh questions to show up here. If nothing has changed, refresh the page."
+)
+
 // asking returns the questions on screen this round, in quiz order.
 func (m Marker) asking() []quiz.Question {
 	want := make(map[string]bool, len(m.Asking))
@@ -99,7 +107,7 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	if note != "" {
 		fmt.Fprintf(&b, "> **Almost.** %s\n\n", note)
 	}
-	b.WriteString("Tick one answer for each question, then tick the last box. Results show up here about 30 seconds later.\n\n")
+	b.WriteString("Tick one answer for each question, then tick the last box.\n\n")
 	for i, q := range asking {
 		fmt.Fprintf(&b, "### %s\n\n%s\n\n", questionHeading(q.ID, i+1), clean(q.Question))
 		for j, choice := range q.Choices {
@@ -112,6 +120,7 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "---\n\n- [ ] %s <!-- sq:submit -->\n\n", submitLabel)
+	b.WriteString(lockInWait + "\n\n")
 	b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks in order instead, like `2, 1`.</sub>\n")
 	return b.String()
 }
@@ -128,6 +137,7 @@ func renderMissed(blob string, m Marker, ev quiz.Evaluation, note string) string
 		fmt.Fprintf(&b, "> %s\n\n", note)
 	}
 	fmt.Fprintf(&b, "- [ ] %s <!-- sq:retry -->\n\n", retryLabel)
+	b.WriteString(retryWait + "\n\n")
 	b.WriteString("<sub>Can't tick the box? Reply `retry`.</sub>\n")
 	return b.String()
 }
