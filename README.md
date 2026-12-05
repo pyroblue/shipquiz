@@ -120,11 +120,11 @@ On a pull request, the Action posts the quiz as a comment and opens a check name
 The pull request author ticks one answer per question, then ticks **Final answer, lock it in, I'm ready to ship!** About 30 seconds later the same comment shows the result:
 
 - **Cleared to ship.** The check passes.
-- **Not quite yet.** The comment shows how many are left to revisit. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Tick **Try fresh questions on what I missed** for new questions on the same ideas. The check stays `action_required` until they pass. A miss doesn't fail the job.
+- **Not quite yet.** The comment shows how many are left to revisit, then asks the missed questions again with the boxes cleared. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Lock in again to pass. The check stays `action_required` until they pass. A miss doesn't fail the job.
 
 If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
 
-Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`, and reply `retry` for fresh questions.
+Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`. After a miss, they reply with picks for the questions asked again.
 
 There's one quiz comment per pull request. A new push replaces its quiz in place.
 

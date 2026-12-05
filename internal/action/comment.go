@@ -13,7 +13,7 @@ import (
 // Comment states. The quiz lives in one comment that is rewritten in place.
 const (
 	stateAsking = "asking" // boxes on screen, waiting for "lock it in"
-	stateMissed = "missed" // graded, with a box to try fresh questions
+	stateMissed = "missed" // older comments only: graded, with a box to try again
 	statePassed = "passed" // graded, nothing left to do
 )
 
@@ -34,7 +34,9 @@ type Marker struct {
 	// Answers holds every graded pick so far. Fresh questions replace the
 	// missed ones; the ones already right carry over.
 	Answers []quiz.Answer `json:"answers,omitempty"`
-	// FollowUp is true when Asking holds fresh questions on what was missed.
+	// Missed is true when Asking holds the questions just missed, asked again.
+	Missed bool `json:"missed,omitempty"`
+	// FollowUp is from older comments, where a miss got fresh questions.
 	FollowUp bool `json:"follow_up,omitempty"`
 }
 
@@ -44,8 +46,8 @@ const markerPrefix = "<!-- shipquiz:v2 "
 // own comment in any state, including the ones without a quiz.
 const commentTag = "<!-- shipquiz:comment -->\n"
 
-// Box labels. The workflow's `if` matches the ticked form of the first two,
-// so a run only starts when there's something to do.
+// Box labels. The workflow's `if` matches their ticked form, so a run only
+// starts when there's something to do. retryLabel is only on older comments.
 const (
 	submitLabel = "**Final answer, lock it in, I'm ready to ship!**"
 	retryLabel  = "**Try fresh questions on what I missed**"
@@ -62,13 +64,10 @@ const (
 	headingNothing  = "🚢 ShipQuiz · Nothing to Quiz 🏝️"
 )
 
-// What happens after the author ticks a box. A run takes about 10 to 30
+// What happens after the author locks it in. A run takes about 10 to 30
 // seconds to start and finish, and GitHub doesn't always show an edited
 // comment without a refresh.
-const (
-	lockInWait = "⏳ After you lock it in, give it about 30 seconds. This comment will update with your result. If it hasn't changed, refresh the page."
-	retryWait  = "⏳ After you tick it, give it about 30 seconds for fresh questions to show up here. If nothing has changed, refresh the page."
-)
+const lockInWait = "⏳ After you lock it in, give it about 30 seconds. This comment will update with your result. If it hasn't changed, refresh the page."
 
 // asking returns the questions on screen this round, in quiz order.
 func (m Marker) asking() []quiz.Question {
@@ -106,12 +105,22 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	var b strings.Builder
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	if m.FollowUp {
+	switch {
+	case m.Missed:
+		b.WriteString("## " + headingMissed + "\n\n")
+	case m.FollowUp:
 		b.WriteString("## " + headingFollowUp + "\n\n")
-	} else {
+	default:
 		b.WriteString("## " + headingQuiz + "\n\n")
 	}
-	if m.FollowUp {
+	if m.Missed {
+		tally := quiz.GradeChoices(m.Quiz.Questions, m.Answers).Tally()
+		again := "Here's the one you missed. Have another go."
+		if len(asking) > 1 {
+			again = fmt.Sprintf("Here are the %d you missed. Have another go.", len(asking))
+		}
+		fmt.Fprintf(&b, "**%s**. %s %s on the `shipquiz` check if you'd like the explanation first.\n\n", tally, again, checkLink(m, "See what you missed"))
+	} else if m.FollowUp {
 		fmt.Fprintf(&b, "**On what you missed** · %s\n\nSame ideas, new angles.\n\n", quiz.CountLabel(len(asking)))
 	} else {
 		fmt.Fprintf(&b, "**%s** · %s\n\n", quiz.SizeLabel(m.Quiz.Size), quiz.CountLabel(len(asking)))
@@ -137,23 +146,6 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	fmt.Fprintf(&b, "---\n\n- [ ] %s <!-- sq:submit -->\n\n", submitLabel)
 	b.WriteString(lockInWait + "\n\n")
 	b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks in order instead, like `2, 1`.</sub>\n")
-	return b.String()
-}
-
-// renderMissed shows the tally and offers fresh questions. The details are
-// on the check page, so the thread only says how many are left to revisit.
-func renderMissed(blob string, m Marker, ev quiz.Evaluation, note string) string {
-	var b strings.Builder
-	b.WriteString(commentTag)
-	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	b.WriteString("## " + headingMissed + "\n\n")
-	fmt.Fprintf(&b, "**%s**. %s on the `shipquiz` check, then try fresh questions here.\n\n", ev.Tally(), checkLink(m, "See what you missed"))
-	if note != "" {
-		fmt.Fprintf(&b, "> %s\n\n", note)
-	}
-	fmt.Fprintf(&b, "- [ ] %s <!-- sq:retry -->\n\n", retryLabel)
-	b.WriteString(retryWait + "\n\n")
-	b.WriteString("<sub>Can't tick the box? Reply `retry`.</sub>\n")
 	return b.String()
 }
 

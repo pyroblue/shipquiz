@@ -252,7 +252,7 @@ func (s *session) onTick(commentID int64, body string, pr pull) int {
 	case m.State == stateAsking && t.Submit:
 		return s.grade(commentID, m, t.Picks)
 	case m.State == stateMissed && t.Retry:
-		return s.followUp(commentID, m)
+		return s.askMissed(commentID, m, quiz.GradeChoices(m.Quiz.Questions, m.Answers))
 	}
 	fmt.Println("shipquiz: nothing to do until the last box is ticked")
 	return 0
@@ -287,7 +287,7 @@ func (s *session) onReply(reply string, pr pull) int {
 		return s.grade(commentID, m, picks)
 	case stateMissed:
 		if isRetryReply(reply) {
-			return s.followUp(commentID, m)
+			return s.askMissed(commentID, m, quiz.GradeChoices(m.Quiz.Questions, m.Answers))
 		}
 	}
 	fmt.Println("shipquiz: comment does not answer the quiz")
@@ -313,15 +313,16 @@ func (s *session) grade(commentID int64, m Marker, picks map[string][]int) int {
 	}
 	m.Answers = mergeAnswers(m.Answers, answersFromPicks(asking, picks))
 	ev := quiz.GradeChoices(m.Quiz.Questions, m.Answers)
+	if !ev.Passed() {
+		return s.askMissed(commentID, m, ev)
+	}
 	m.Round = newRound()
-	check := Check{Text: truncateText(reviewText(m.Quiz.Questions, m.Answers))}
-	if ev.Passed() {
-		m.State = statePassed
-		check.Conclusion, check.Title, check.Summary = "success", "Cleared to ship", ev.Tally()+". "+ev.Feedback
-	} else {
-		m.State = stateMissed
-		check.Conclusion, check.Title = "action_required", "Not quite yet"
-		check.Summary = ev.Tally() + ". Have a look at the notes below, then try fresh questions in the pull request."
+	m.State = statePassed
+	check := Check{
+		Conclusion: "success",
+		Title:      "Cleared to ship",
+		Summary:    ev.Tally() + ". " + ev.Feedback,
+		Text:       truncateText(reviewText(m.Quiz.Questions, m.Answers)),
 	}
 	if err := s.setCheck(&m, check); err != nil {
 		fmt.Fprintf(os.Stderr, "shipquiz: check: %v\n", err)
@@ -332,11 +333,7 @@ func (s *session) grade(commentID int64, m Marker, picks map[string][]int) int {
 		fmt.Fprintf(os.Stderr, "shipquiz: %v\n", err)
 		return 1
 	}
-	body := renderPassed(blob, m, ev)
-	if !ev.Passed() {
-		body = renderMissed(blob, m, ev, "")
-	}
-	if err := s.writeComment(commentID, body); err != nil {
+	if err := s.writeComment(commentID, renderPassed(blob, m, ev)); err != nil {
 		fmt.Fprintf(os.Stderr, "shipquiz: comment: %v\n", err)
 		return 1
 	}
@@ -345,61 +342,44 @@ func (s *session) grade(commentID int64, m Marker, picks map[string][]int) int {
 	return 0
 }
 
-// followUp swaps each missed question for a fresh one on the same idea.
-func (s *session) followUp(commentID int64, m Marker) int {
-	ev := quiz.GradeChoices(m.Quiz.Questions, m.Answers)
-	var missed []quiz.Question
+// askMissed puts the questions just missed back on screen, boxes cleared.
+// The check page explains each miss; the right answers carry over.
+func (s *session) askMissed(commentID int64, m Marker, ev quiz.Evaluation) int {
 	right := map[string]bool{}
 	for _, item := range ev.PerQuestion {
 		right[item.ID] = item.Score >= 2
 	}
+	m.Asking = m.Asking[:0]
 	for _, q := range m.Quiz.Questions {
 		if !right[q.ID] {
-			missed = append(missed, q)
+			m.Asking = append(m.Asking, q.ID)
 		}
 	}
-	retryLater := func(note string) int {
-		blob, err := sealMarker(s.apiKey, s.repo, m)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "shipquiz: %v\n", err)
-			return 1
-		}
-		if err := s.writeComment(commentID, renderMissed(blob, m, ev, note)); err != nil {
-			fmt.Fprintf(os.Stderr, "shipquiz: comment: %v\n", err)
-			return 1
-		}
-		return 0
+	m.State = stateAsking
+	m.Round = newRound()
+	m.Missed = true
+	m.FollowUp = false
+	check := Check{
+		Conclusion: "action_required",
+		Title:      "Not quite yet",
+		Summary:    ev.Tally() + ". The notes below explain each miss. Answer the missed questions again in the pull request.",
+		Text:       truncateText(reviewText(m.Quiz.Questions, m.Answers)),
 	}
-	diff, err := ensureDiff(s.pr, m.BaseSHA, m.HeadSHA)
+	if err := s.setCheck(&m, check); err != nil {
+		fmt.Fprintf(os.Stderr, "shipquiz: check: %v\n", err)
+		return 1
+	}
+	blob, err := sealMarker(s.apiKey, s.repo, m)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "shipquiz: diff: %v\n", err)
-		return retryLater("Couldn't read this change just now. Tick the box to try again.")
+		fmt.Fprintf(os.Stderr, "shipquiz: %v\n", err)
+		return 1
 	}
-	genCtx, cancel := quiz.WithTimeout(s.ctx, s.cfg.Quiz.TimeoutSeconds)
-	defer cancel()
-	fresh, err := quiz.FollowUp(genCtx, s.client, s.cfg.Model, diff, missed)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "shipquiz: fresh questions: %v\n", err)
-		return retryLater("Couldn't write fresh questions just now. Tick the box to try again.")
+	if err := s.writeComment(commentID, renderAsking(blob, m, nil, "")); err != nil {
+		fmt.Fprintf(os.Stderr, "shipquiz: comment: %v\n", err)
+		return 1
 	}
-	byID := make(map[string]quiz.Question, len(fresh))
-	for _, q := range fresh {
-		byID[q.ID] = q
-	}
-	for i, q := range m.Quiz.Questions {
-		if f, ok := byID[q.ID]; ok {
-			m.Quiz.Questions[i] = f
-		}
-	}
-	m.Asking = m.Asking[:0]
-	for _, q := range fresh {
-		m.Asking = append(m.Asking, q.ID)
-	}
-	m.FollowUp = true
-	if code := s.ask(commentID, &m, "Fresh questions on what you missed"); code != 0 {
-		return code
-	}
-	fmt.Printf("shipquiz: posted %s on what was missed\n", quiz.CountLabel(len(fresh)))
+	fmt.Printf("shipquiz: missed (%s), asking %s again\n", ev.Tally(), quiz.CountLabel(len(m.Asking)))
+	// The check carries the result. A miss isn't a broken build.
 	return 0
 }
 

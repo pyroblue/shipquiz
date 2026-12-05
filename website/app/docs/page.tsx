@@ -161,15 +161,13 @@ export default function DocsPage() {
           <p className="leading-relaxed text-muted">
             The pull request author ticks one answer per question, then ticks{" "}
             <strong className="text-ink">Final answer, lock it in, I&apos;m ready to ship!</strong> About 30 seconds later
-            the same comment shows the result. On a miss, the comment shows how many are left to revisit, and the{" "}
-            <code className="font-mono text-ink">shipquiz</code> check&apos;s page explains each one. Tick{" "}
-            <strong className="text-ink">Try fresh questions on what I missed</strong> for new questions on the same
-            ideas.
+            the same comment shows the result. On a miss, the comment shows how many are left to revisit and asks the
+            missed questions again, boxes cleared. The <code className="font-mono text-ink">shipquiz</code> check&apos;s
+            page explains each one. Lock in again to pass.
           </p>
           <p className="leading-relaxed text-muted">
             Only the author&apos;s ticks count. On pull requests from forks, where boxes can&apos;t be ticked, the author
-            replies with their picks in order instead, and replies{" "}
-            <code className="font-mono text-ink">retry</code> for fresh questions.
+            replies with their picks in order instead.
           </p>
           <CodeBlock
             label="fork reply"

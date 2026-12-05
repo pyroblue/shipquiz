@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/shipquiz/shipquiz/internal/quiz"
 )
 
 // These tests drive Run the way the workflow does: a real git repo, a fake
@@ -320,7 +322,7 @@ func mustContain(t *testing.T, s string, wants ...string) {
 	}
 }
 
-func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
+func TestTickThroughAMissAndAPass(t *testing.T) {
 	f := newFlow(t)
 	f.open()
 
@@ -341,7 +343,10 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 
 	f.edit("author", tick(t, ticked, wrongAuthor, submitLabel))
 	missed := f.gh.quizComment(t).Body
-	mustContain(t, missed, headingMissed, "**1 of 2 · one to revisit**", "[See what you missed](https://github.test/", "- [ ] "+retryLabel)
+	mustContain(t, missed, headingMissed, "**1 of 2 · one to revisit**", "[See what you missed](https://github.test/", "### Q2", "- [ ] "+wrongAuthor, "- [ ] "+submitLabel)
+	if strings.Contains(missed, rightTimeout) || strings.Contains(missed, "- [x]") {
+		t.Fatalf("should ask only the missed question, unticked:\n%s", missed)
+	}
 	if strings.Contains(missed, "The Action ignores replies") {
 		t.Fatalf("explanations belong on the check page, not the thread:\n%s", missed)
 	}
@@ -352,14 +357,12 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 	mustContain(t, check.Text, "### ✓ Q1", "### ✗ Q2", " · "+wrongAuthor+"\n\n_Reviewers feel trusted", "**Answer:** ", " · "+rightAuthor)
 	mustContain(t, check.Text, "**You picked:** ")
 
-	f.edit("author", tick(t, missed, retryLabel))
-	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "## "+headingFollowUp, "**On what you missed** · 1 question", "### Q2", rightFresh)
-	if strings.Contains(fresh, rightTimeout) {
-		t.Fatalf("asked a question that was already right:\n%s", fresh)
-	}
+	// Missing it again keeps asking it, with no model call in between.
+	f.edit("author", tick(t, missed, wrongAuthor, submitLabel))
+	again := f.gh.quizComment(t).Body
+	mustContain(t, again, headingMissed, "**1 of 2 · one to revisit**", "### Q2")
 
-	f.edit("author", tick(t, fresh, rightFresh, submitLabel))
+	f.edit("author", tick(t, again, rightAuthor, submitLabel))
 	passed := f.gh.quizComment(t).Body
 	mustContain(t, passed, headingPassed, "**2 of 2**", "[Details on the check]")
 	if c := f.gh.latestCheck(); c.Conclusion != "success" || c.Title != "Cleared to ship" {
@@ -425,7 +428,7 @@ func TestSomeoneElsesTicksAreIgnored(t *testing.T) {
 	}
 }
 
-func TestForkAuthorsCanReplyWithNumbersAndRetry(t *testing.T) {
+func TestForkAuthorsCanReplyWithNumbers(t *testing.T) {
 	f := newFlow(t)
 	f.open()
 	first := f.gh.quizComment(t).Body
@@ -447,11 +450,9 @@ func TestForkAuthorsCanReplyWithNumbersAndRetry(t *testing.T) {
 	f.reply("author", fmt.Sprintf("%d, %d", pick(first, rightTimeout), pick(first, wrongAuthor)))
 	mustContain(t, f.gh.quizComment(t).Body, headingMissed)
 
-	f.reply("author", "retry")
-	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "## "+headingFollowUp)
-
-	f.reply("author", strconv.Itoa(pick(fresh, rightFresh)))
+	missed := f.gh.quizComment(t).Body
+	mustContain(t, missed, "### Q2", "Reply with your picks in order")
+	f.reply("author", strconv.Itoa(pick(missed, rightAuthor)))
 	mustContain(t, f.gh.quizComment(t).Body, headingPassed)
 }
 
@@ -460,4 +461,37 @@ func TestANewPushReplacesTheQuizInPlace(t *testing.T) {
 	f.open()
 	f.open()
 	f.gh.quizComment(t) // still exactly one comment
+}
+
+// A comment from before this change still shows the "try fresh questions"
+// box after a miss. Ticking it now asks the missed question again.
+func TestAnOlderMissedCommentAsksTheMissedQuestionAgain(t *testing.T) {
+	f := newFlow(t)
+	f.open()
+	first := f.gh.quizComment(t).Body
+	blob, _ := markerBlob(first)
+	m, err := openMarker("secret", "o/r", 7, blob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.State = stateMissed
+	m.Answers = nil
+	for _, q := range m.Quiz.Questions {
+		choice := q.CorrectChoice
+		if q.ID == "q2" {
+			choice = q.CorrectChoice%3 + 1
+		}
+		m.Answers = append(m.Answers, quiz.Answer{ID: q.ID, Choice: choice})
+	}
+	old, err := sealMarker("secret", "o/r", m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := commentTag + markerPrefix + old + " -->\n\n## " + headingMissed + "\n\n- [x] " + retryLabel + " <!-- sq:retry -->\n"
+	f.edit("author", body)
+	again := f.gh.quizComment(t).Body
+	mustContain(t, again, "## "+headingMissed, "### Q2", "- [ ] "+rightAuthor, "- [ ] "+submitLabel)
+	if strings.Contains(again, rightTimeout) {
+		t.Fatalf("asked a question that was already right:\n%s", again)
+	}
 }
