@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Newsreader, Special_Elite } from "next/font/google";
 import localFont from "next/font/local";
+import { RepoBadge } from "@/components/repo-badge";
 import { NauticalScatter } from "@/components/nautical-scatter";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -65,7 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${body.variable} ${display.variable} ${typewriter.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
-        <SiteHeader />
+        <SiteHeader badge={<RepoBadge />} />
         <div className="relative min-w-0 flex-1 overflow-x-clip">
           <NauticalScatter />
           <div className="relative z-10">{children}</div>

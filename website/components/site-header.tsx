@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 
 const links = [
   { href: "/#install", label: "Install" },
@@ -12,8 +12,11 @@ const links = [
   { href: "/docs", label: "Docs" },
 ];
 
-/** Site header. The home page hides the wordmark until the phone menu opens. */
-export function SiteHeader() {
+/**
+ * Site header. The home page hides the wordmark until the phone menu opens.
+ * `badge` is the GitHub repo badge: far left on wide screens, last in the phone menu.
+ */
+export function SiteHeader({ badge }: { badge: ReactNode }) {
   const pathname = usePathname();
   const home = pathname === "/";
   // The phone menu remembers the page it was opened on, so moving to
@@ -35,17 +38,20 @@ export function SiteHeader() {
       }
     >
       <div
-        className={`mx-auto flex w-full max-w-6xl items-center gap-x-6 px-5 py-4 ${home && !open ? "justify-end" : "justify-between"}`}
+        className={`mx-auto flex w-full max-w-6xl items-center gap-x-6 px-5 py-4 ${home && !open ? "justify-end lg:justify-between" : "justify-between"}`}
       >
-        {home && !open ? null : (
-          <Link
-            href="/"
-            className={`display-face font-wordmark text-2xl leading-none uppercase ${home ? "lg:hidden" : ""}`}
-            onClick={closeMenu}
-          >
-            SHIPQUIZ
-          </Link>
-        )}
+        <div className="flex items-center gap-x-6">
+          {home && !open ? null : (
+            <Link
+              href="/"
+              className={`display-face font-wordmark text-2xl leading-none uppercase ${home ? "lg:hidden" : ""}`}
+              onClick={closeMenu}
+            >
+              SHIPQUIZ
+            </Link>
+          )}
+          <div className="hidden lg:block">{badge}</div>
+        </div>
         <button
           type="button"
           className={`inline-flex h-10 w-10 items-center justify-center lg:hidden ${open ? "text-paper" : "text-white drop-shadow-[0_1px_1px_rgba(26,49,72,0.9)]"}`}
@@ -62,7 +68,6 @@ export function SiteHeader() {
               {link.label}
             </NavLink>
           ))}
-          <RepoLink />
         </nav>
       </div>
       {open ? (
@@ -81,33 +86,12 @@ export function SiteHeader() {
               {link.label}
             </NavLink>
           ))}
-          <RepoLink stacked onNavigate={closeMenu} />
+          <div className="mt-3 border-t border-sky/20 pt-4" onClick={closeMenu}>
+            {badge}
+          </div>
         </nav>
       ) : null}
     </header>
-  );
-}
-
-/** The source repository. It leaves the site, so it skips the in-page scroll. */
-function RepoLink({
-  stacked = false,
-  onNavigate,
-}: {
-  stacked?: boolean;
-  onNavigate?: () => void;
-}) {
-  return (
-    <a
-      href="https://github.com/pyroblue/shipquiz"
-      onClick={onNavigate}
-      className={
-        stacked
-          ? "block py-3 text-base uppercase tracking-[0.06em] text-sky"
-          : "text-sky hover:text-paper"
-      }
-    >
-      GitHub
-    </a>
   );
 }
 
