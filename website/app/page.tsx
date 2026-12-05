@@ -4,6 +4,7 @@ import { QuizStack } from "@/components/quiz-stack";
 import { ShipLoop } from "@/components/ship-loop";
 import { ShipTitle } from "@/components/ship-title";
 import { PRDemo } from "@/components/pr-demo";
+import { AgentMarks, GitHubMark, GitMark } from "@/components/section-marks";
 import { SkillDemo, TerminalDemo } from "@/components/terminal-demo";
 import { commands, faq, homeCommands, installCommand, sourceBuild } from "@/lib/content";
 
@@ -135,7 +136,8 @@ export default function HomePage() {
       <section id="hook" className="border-t border-line">
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <h2 className="font-serif text-3xl">You push. It asks.</h2>
+            <GitMark />
+            <h2 className="mt-5 font-serif text-3xl">You push. It asks.</h2>
             <p className="mt-4 leading-relaxed text-muted">
               <code className="font-mono text-stamp">git push</code> stops for a
               question about the change. Answer it, and the push finishes.
@@ -148,7 +150,8 @@ export default function HomePage() {
       <section id="pull-request" className="border-t border-line">
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <h2 className="font-serif text-3xl">Tick, lock it in, ship.</h2>
+            <GitHubMark />
+            <h2 className="mt-5 font-serif text-3xl">Tick, lock it in, ship.</h2>
             <p className="mt-4 leading-relaxed text-muted">
               On a pull request, the quiz is one comment with checkboxes. Only
               the author&apos;s ticks count. Miss one, and the same comment
@@ -172,7 +175,8 @@ export default function HomePage() {
       <section id="skill" className="border-t border-line">
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <h2 className="font-serif text-3xl">Your agent asks first.</h2>
+            <AgentMarks />
+            <h2 className="mt-5 font-serif text-3xl">Your agent.</h2>
             <p className="mt-4 leading-relaxed text-muted">
               Before it pushes, your agent asks you ShipQuiz&apos;s questions
               right in the chat. You pick, ShipQuiz grades, and the push goes
