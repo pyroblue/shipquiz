@@ -126,11 +126,19 @@ func TestHeadingsShareTheName(t *testing.T) {
 		renderNoQuiz(),
 		renderNothingToQuiz(),
 	} {
-		if !strings.Contains(body, "\n## 🚢 ShipQuiz") || strings.Contains(body, "shipquiz ·") {
+		if !strings.Contains(body, "\n## 🚢 ShipQuiz · ") || strings.Contains(body, "shipquiz ·") {
 			t.Fatalf("heading:\n%s", body)
 		}
 	}
 	if !strings.Contains(renderPassed("b", Marker{}, ev), "## 🚢 ShipQuiz · Cleared to Ship 🫡 ✅\n") {
 		t.Fatal("passed heading")
+	}
+}
+
+func TestFollowUpRoundHasItsOwnHeading(t *testing.T) {
+	m := Marker{FollowUp: true, Asking: []string{"q1"}, Quiz: quiz.Generated{Questions: []quiz.Question{{ID: "q1", Choices: []string{"A", "B", "C"}}}}}
+	body := renderAsking("b", m, nil, "")
+	if !strings.Contains(body, "## "+headingFollowUp+"\n") || strings.Contains(body, headingQuiz) {
+		t.Fatalf("heading:\n%s", body)
 	}
 }

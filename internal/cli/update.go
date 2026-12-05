@@ -64,7 +64,7 @@ func offerUpdate(command string) {
 	if !ask {
 		return
 	}
-	yes, err := con.confirm(fmt.Sprintf("shipquiz %s is available (you have %s). Update?", tag, version.Current), true)
+	yes, err := con.confirm(fmt.Sprintf("ShipQuiz %s is available (you have %s). Update?", tag, version.Current), true)
 	if err != nil || !yes {
 		if err == nil {
 			state := loadUpdateState()

@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Home-screen icons, plus the navy used for the mobile browser chrome. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "shipquiz",
-    short_name: "shipquiz",
+    name: "ShipQuiz",
+    short_name: "ShipQuiz",
     description: "Ship only what you can explain.",
     start_url: "/",
     display: "browser",

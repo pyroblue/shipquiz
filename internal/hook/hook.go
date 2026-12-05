@@ -77,7 +77,7 @@ func Uninstall() error {
 		return err
 	}
 	if !bytes.Contains(existing, []byte(marker)) {
-		return fmt.Errorf("%s is not a shipquiz hook", path)
+		return fmt.Errorf("%s is not a ShipQuiz hook", path)
 	}
 	if err := os.Remove(path); err != nil {
 		return err

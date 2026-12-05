@@ -1,23 +1,23 @@
-# shipquiz
+# ShipQuiz
 
 You're the captain. Ship only what you can explain.
 
-shipquiz asks a few questions about your change. It can block `git push`, fail a CI check, or run on its own as a skill. You might not have written the code. You still have to understand what changed. You use your own API key and model. The diff never goes to a shipquiz server.
+ShipQuiz asks a few questions about your change. It can block `git push`, fail a CI check, or run on its own as a skill. You might not have written the code. You still have to understand what changed. You use your own API key and model. The diff never goes to a ShipQuiz server.
 
-Use a pre-push hook, a GitHub Action, or an agent skill. All three run the same command-line tool, which calls your model provider. shipquiz does not store API keys or diffs.
+Use a pre-push hook, a GitHub Action, or an agent skill. All three run the same command-line tool, which calls your model provider. ShipQuiz does not store API keys or diffs.
 
 macOS and Linux. The site is [shipquiz.com](https://shipquiz.com). Source is [github.com/pyroblue/shipquiz](https://github.com/pyroblue/shipquiz).
 
 ## Install
 
-Paste the install command on a Mac or Linux machine. It downloads shipquiz into `~/.shipquiz/bin` and adds that directory to `.zshrc` or `.bashrc` if it is not already there. Re-running it is safe. Setup then asks for your API key, a model, and whether to quiz this repo before a push.
+Paste the install command on a Mac or Linux machine. It downloads ShipQuiz into `~/.shipquiz/bin` and adds that directory to `.zshrc` or `.bashrc` if it is not already there. Re-running it is safe. Setup then asks for your API key, a model, and whether to quiz this repo before a push.
 
 ```bash
 curl -fsSL https://shipquiz.com/install.sh | sh
 export PATH="$HOME/.shipquiz/bin:$PATH"
 ```
 
-Run the path line if you want to stay in the same terminal. A new one already knows where shipquiz is.
+Run the path line if you want to stay in the same terminal. A new one already finds `shipquiz` on its own.
 
 Have the repo checked out and want to build it yourself? Go is required.
 
@@ -35,7 +35,7 @@ Setup does this:
 1. If a config already exists, setup asks before replacing it.
 2. Pick anthropic, openai, gemini, or xai. Gemini and xAI use the OpenAI API.
 3. The API key is read from the terminal and stored in the macOS Keychain, or in a file only you can read on Linux.
-4. shipquiz lists that provider's models and lets you pick one. The default is a fast model for that provider.
+4. ShipQuiz lists that provider's models and lets you pick one. The default is a fast model for that provider.
 5. You can send a one-token test to check that the key and model work.
 6. Inside a git repo, setup offers to install the pre-push hook.
 
@@ -100,7 +100,7 @@ question_style = "default" # default | failure-modes | data-flow
 
 `shipquiz install` adds a pre-push hook. Git sends it the commits you are about to push. If you pass, the push goes through. If you don't, it stops.
 
-The hook is a short shell script. It runs the CLI with the commits git was about to push. If you already had a pre-push hook, shipquiz moves it to `pre-push.previous` and runs it after you pass. `shipquiz uninstall` puts the old hook back.
+The hook is a short shell script. It runs the CLI with the commits git was about to push. If you already had a pre-push hook, ShipQuiz moves it to `pre-push.previous` and runs it after you pass. `shipquiz uninstall` puts the old hook back.
 
 - Empty diffs, lockfiles, and paths in `skip_paths` skip the quiz and let the push continue.
 - Questions are saved by the two commits, the diff, the model, and the question style. A diff you already passed is not asked again.
@@ -109,7 +109,7 @@ The hook is a short shell script. It runs the CLI with the commits git was about
 - `SHIPQUIZ_SKIP=1` prints a skip line and lets the push through. `git push --no-verify` skips the hook entirely.
 - Set `hooks.pre_push` to false to leave the hook installed but skip the quiz.
 
-You answer in the terminal, one question at a time, by pressing 1, 2, or 3. Press `?` if you're not sure; it counts as a miss. Answers are held until the end, then shipquiz walks through anything you missed: why your pick was tempting, the right answer, and what the change does. Scoring is local.
+You answer in the terminal, one question at a time, by pressing 1, 2, or 3. Press `?` if you're not sure; it counts as a miss. Answers are held until the end, then ShipQuiz walks through anything you missed: why your pick was tempting, the right answer, and what the change does. Scoring is local.
 
 ## GitHub Action
 
@@ -122,7 +122,7 @@ The pull request author ticks one answer per question, then ticks **Final answer
 
 If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
 
-Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but shipquiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`, and reply `retry` for fresh questions.
+Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`, and reply `retry` for fresh questions.
 
 There's one quiz comment per pull request. A new push replaces its quiz in place.
 
@@ -163,7 +163,7 @@ The same file is in this repo at `skills/shipquiz/SKILL.md` and on the site at [
 
 Each terminal choice is 0 (incorrect) or 2 (correct). The terminal scores choices locally, so grading is immediate and deterministic. Every question must be correct to pass.
 
-Questions have to be about what this diff changes. They do not ask about the rest of the application. Most quizzes have 1–3 questions; 4–5 are reserved for diffs with that many distinct changes. The hard cap is 5. Questions favor small scenarios ("say someone pushes a new branch — what happens now?") over recalling names from the diff. Each has one correct choice and two reasonable misreadings. If you pick a wrong one, shipquiz explains why it was tempting and what actually happens. Even a trivial change gets one question.
+Questions have to be about what this diff changes. They do not ask about the rest of the application. Most quizzes have 1–3 questions; 4–5 are reserved for diffs with that many distinct changes. The hard cap is 5. Questions favor small scenarios ("say someone pushes a new branch — what happens now?") over recalling names from the diff. Each has one correct choice and two reasonable misreadings. If you pick a wrong one, ShipQuiz explains why it was tempting and what actually happens. Even a trivial change gets one question.
 
 After a failed quiz, you can push anyway, try fresh questions on what you missed, or start over with a new quiz. Fresh questions test the same ideas from a new angle, so the answers you just read don't give them away. Push anyway remembers that you read the answers, so the next push of this diff is allowed.
 

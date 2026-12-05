@@ -54,9 +54,12 @@ const (
 // Comment headings, one per state. The comment moves between them, so they
 // share the name and the casing.
 const (
-	headingQuiz   = "🚢 ShipQuiz"
-	headingMissed = "🚢 ShipQuiz · Not Quite Yet"
-	headingPassed = "🚢 ShipQuiz · Cleared to Ship 🫡 ✅"
+	headingQuiz     = "🚢 ShipQuiz · Quick Check 📋"
+	headingFollowUp = "🚢 ShipQuiz · Fresh Questions 🔄"
+	headingMissed   = "🚢 ShipQuiz · Not Quite Yet 🤔 🧭"
+	headingPassed   = "🚢 ShipQuiz · Cleared to Ship 🫡 ✅"
+	headingNoQuiz   = "🚢 ShipQuiz · No Quiz This Time 🌊"
+	headingNothing  = "🚢 ShipQuiz · Nothing to Quiz 🏝️"
 )
 
 // What happens after the author ticks a box. A run takes about 10 to 30
@@ -103,9 +106,13 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	var b strings.Builder
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	b.WriteString("## " + headingQuiz + "\n\n")
 	if m.FollowUp {
-		fmt.Fprintf(&b, "**Fresh questions on what you missed** · %s\n\nSame ideas, new angles.\n\n", quiz.CountLabel(len(asking)))
+		b.WriteString("## " + headingFollowUp + "\n\n")
+	} else {
+		b.WriteString("## " + headingQuiz + "\n\n")
+	}
+	if m.FollowUp {
+		fmt.Fprintf(&b, "**On what you missed** · %s\n\nSame ideas, new angles.\n\n", quiz.CountLabel(len(asking)))
 	} else {
 		fmt.Fprintf(&b, "**%s** · %s\n\n", quiz.SizeLabel(m.Quiz.Size), quiz.CountLabel(len(asking)))
 		if summary := clean(m.Quiz.Summary); summary != "" {
@@ -140,7 +147,7 @@ func renderMissed(blob string, m Marker, ev quiz.Evaluation, note string) string
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
 	b.WriteString("## " + headingMissed + "\n\n")
-	fmt.Fprintf(&b, "**%s**. %s on the shipquiz check, then try fresh questions here.\n\n", ev.Tally(), checkLink(m, "See what you missed"))
+	fmt.Fprintf(&b, "**%s**. %s on the `shipquiz` check, then try fresh questions here.\n\n", ev.Tally(), checkLink(m, "See what you missed"))
 	if note != "" {
 		fmt.Fprintf(&b, "> %s\n\n", note)
 	}
@@ -160,11 +167,11 @@ func renderPassed(blob string, m Marker, ev quiz.Evaluation) string {
 }
 
 func renderNothingToQuiz() string {
-	return commentTag + "## " + headingQuiz + "\n\nNothing to quiz here. This change is empty or only touches skipped paths.\n"
+	return commentTag + "## " + headingNothing + "\n\nThis change is empty or only touches skipped paths.\n"
 }
 
 func renderNoQuiz() string {
-	return commentTag + "## " + headingQuiz + "\n\nNo quiz this time. I couldn't write questions I was confident about for this change, so it's clear to merge.\n"
+	return commentTag + "## " + headingNoQuiz + "\n\nI couldn't write questions I was confident about for this change, so it's clear to merge.\n"
 }
 
 func checkLink(m Marker, text string) string {

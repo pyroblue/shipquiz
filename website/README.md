@@ -1,4 +1,4 @@
-# shipquiz website
+# ShipQuiz website
 
 Marketing site and docs for shipquiz. The product reference is the repository [README](../README.md).
 

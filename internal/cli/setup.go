@@ -27,7 +27,7 @@ func cmdSetup() int {
 		return fail(err)
 	}
 	if _, statErr := os.Stat(mustConfigPath()); statErr == nil {
-		again, err := con.confirm("shipquiz is already configured. Reconfigure?", false)
+		again, err := con.confirm("ShipQuiz is already configured. Reconfigure?", false)
 		if err != nil {
 			return fail(err)
 		}

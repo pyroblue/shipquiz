@@ -348,7 +348,7 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 
 	f.edit("author", tick(t, missed, retryLabel))
 	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "**Fresh questions on what you missed** · 1 question", "### Q2", rightFresh)
+	mustContain(t, fresh, "## "+headingFollowUp, "**On what you missed** · 1 question", "### Q2", rightFresh)
 	if strings.Contains(fresh, rightTimeout) {
 		t.Fatalf("asked a question that was already right:\n%s", fresh)
 	}
@@ -443,7 +443,7 @@ func TestForkAuthorsCanReplyWithNumbersAndRetry(t *testing.T) {
 
 	f.reply("author", "retry")
 	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "Fresh questions on what you missed")
+	mustContain(t, fresh, "## "+headingFollowUp)
 
 	f.reply("author", strconv.Itoa(pick(fresh, rightFresh)))
 	mustContain(t, f.gh.quizComment(t).Body, headingPassed)

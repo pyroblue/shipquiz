@@ -69,7 +69,7 @@ export function ShipTitle() {
         ref={ref}
         className="ship-title display-face w-max font-wordmark leading-[0.8] whitespace-nowrap text-white uppercase"
       >
-        shipquiz
+        ShipQuiz
       </p>
     </>
   );
