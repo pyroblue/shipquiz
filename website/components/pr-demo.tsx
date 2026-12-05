@@ -153,11 +153,12 @@ function Comment({ frame }: { frame: Frame }) {
       )}
       {questions.map((q, index) => {
         const done = stage === "missed" && q.id === "q2";
+        const missed = stage === "missed" && !done;
         return (
           <div key={q.id} className="mt-4">
             <p className="font-bold">
               Q{index + 1}
-              {done ? " ✅" : ""}
+              {done ? " ✅" : missed ? " ❌" : ""}
             </p>
             <p className="mt-1">{q.question}</p>
             {done ? (
