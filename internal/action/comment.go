@@ -56,7 +56,7 @@ const (
 const (
 	headingQuiz     = "🚢 ShipQuiz · Quick Check 📋"
 	headingFollowUp = "🚢 ShipQuiz · Fresh Questions 🔄"
-	headingMissed   = "🚢 ShipQuiz · Not Quite Yet 🤔 🧭"
+	headingMissed   = "🚢 ShipQuiz · Not Quite Yet 🙅‍♂️"
 	headingPassed   = "🚢 ShipQuiz · Cleared to Ship 🫡 ✅"
 	headingNoQuiz   = "🚢 ShipQuiz · No Quiz This Time 🌊"
 	headingNothing  = "🚢 ShipQuiz · Nothing to Quiz 🏝️"
