@@ -155,12 +155,12 @@ func TestAMissAsksTheMissedQuestionAgain(t *testing.T) {
 	mustContain(t, body,
 		"## "+headingMissed+"\n",
 		"**1 of 2 · one to revisit**. Here's the one you missed. Have another go. [See what you missed](https://github.test/check)",
-		"### Q2\n\nSecond?",
+		"### Q2 ❌\n\nSecond?",
 		"- [ ] E <!-- sq:q2:2 -->",
 		"- [ ] "+submitLabel,
 	)
 	// The one already right is shown as done: its answer, no boxes.
-	mustContain(t, body, "### Q1 ✅\n\nFirst?\n\n✅ A\n\n### Q2\n")
+	mustContain(t, body, "### Q1 ✅\n\nFirst?\n\n✅ A\n\n### Q2 ❌\n")
 	if strings.Contains(body, "<!-- sq:q1:") || strings.Contains(body, "- [x]") || strings.Contains(body, headingQuiz) {
 		t.Fatalf("only the missed question should have boxes, unticked:\n%s", body)
 	}
