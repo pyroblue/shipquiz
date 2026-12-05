@@ -199,7 +199,7 @@ export default function HomePage() {
             {faq.map((item) => (
               <div key={item.question}>
                 <dt className="font-bold">{item.question}</dt>
-                <dd className="mt-2 leading-relaxed text-muted">{item.answer}</dd>
+                <dd className="mt-2 leading-relaxed text-muted">{withCode(item.answer)}</dd>
               </div>
             ))}
           </dl>
@@ -230,6 +230,19 @@ export default function HomePage() {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Renders `backticked` spans as inline code. */
+function withCode(text: string) {
+  return text.split("`").map((part, index) =>
+    index % 2 === 1 ? (
+      <code key={index} className="font-mono text-[0.92em] whitespace-nowrap text-stamp">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
   );
 }
 
