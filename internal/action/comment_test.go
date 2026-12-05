@@ -116,3 +116,21 @@ func TestWaitNotesFollowTheirBoxes(t *testing.T) {
 		t.Fatal("the note reads as a tick")
 	}
 }
+
+func TestHeadingsShareTheName(t *testing.T) {
+	ev := quiz.Evaluation{Overall: "pass", PerQuestion: []quiz.PerQuestion{{ID: "q1", Score: 2}}}
+	for _, body := range []string{
+		renderAsking("b", Marker{}, nil, ""),
+		renderMissed("b", Marker{}, quiz.Evaluation{}, ""),
+		renderPassed("b", Marker{}, ev),
+		renderNoQuiz(),
+		renderNothingToQuiz(),
+	} {
+		if !strings.Contains(body, "\n## 🚢 ShipQuiz") || strings.Contains(body, "shipquiz ·") {
+			t.Fatalf("heading:\n%s", body)
+		}
+	}
+	if !strings.Contains(renderPassed("b", Marker{}, ev), "## 🚢 ShipQuiz · Cleared to Ship 🫡 ✅\n") {
+		t.Fatal("passed heading")
+	}
+}
