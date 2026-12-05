@@ -4,8 +4,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-
-	"github.com/shipquiz/shipquiz/internal/quiz"
 )
 
 func TestWorkflowUsesLLMSecret(t *testing.T) {
@@ -46,12 +44,13 @@ func TestCheckedInWorkflowMatchesTemplate(t *testing.T) {
 // tick would never start a run.
 func TestWorkflowFilterMatchesTheBoxLabels(t *testing.T) {
 	got := Workflow("", "", "")
+	// retryLabel is only on older comments, but their ticks still need a run.
 	for _, label := range []string{submitLabel, retryLabel} {
 		prefix := "- [x] " + label[:strings.Index(label, " ")]
 		if !strings.Contains(got, "'"+prefix) {
 			t.Fatalf("workflow does not start a run for %q (looked for %q)", label, prefix)
 		}
-		if !strings.Contains(renderAsking("b", Marker{}, nil, "")+renderMissed("b", Marker{}, quiz.Evaluation{}, ""), "- [ ] "+label) {
+		if label == submitLabel && !strings.Contains(renderAsking("b", Marker{}, nil, ""), "- [ ] "+label) {
 			t.Fatalf("comment does not draw %q", label)
 		}
 	}

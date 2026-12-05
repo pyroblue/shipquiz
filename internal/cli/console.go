@@ -29,6 +29,11 @@ func openConsole() console {
 	}
 }
 
+// interactive reports whether there's a terminal to ask questions in.
+func (c console) interactive() bool {
+	return c.file != nil && term.IsTerminal(int(c.file.Fd()))
+}
+
 func (c console) close() {
 	if c.file != nil {
 		_ = c.file.Close()

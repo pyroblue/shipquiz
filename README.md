@@ -53,6 +53,8 @@ Set `base_url` when you use a host that speaks the OpenAI API. For Anthropic, `b
 | `shipquiz quiz` | Ask about the current change. Saved questions for this diff are reused. |
 | `shipquiz quiz --cached` | Use a saved quiz only. Exits with an error if there isn't one. |
 | `shipquiz quiz --again` | Ask again even if this diff already passed. |
+| `shipquiz quiz --json` | For agents: print the questions without the answer key. `--retry` asks fresh questions on what was missed. |
+| `shipquiz answer 2,1` | For agents: grade the developer's picks, in question order. `?` means not sure. |
 | `shipquiz status` | Show the config, the hook, and whether the API key works. |
 | `shipquiz config` | Print the config that will be used, including repo overrides. |
 | `shipquiz config set KEY VALUE` | Update one global setting, such as `quiz.timeout_seconds`. |
@@ -118,11 +120,11 @@ On a pull request, the Action posts the quiz as a comment and opens a check name
 The pull request author ticks one answer per question, then ticks **Final answer, lock it in, I'm ready to ship!** About 30 seconds later the same comment shows the result:
 
 - **Cleared to ship.** The check passes.
-- **Not quite yet.** The comment shows how many are left to revisit. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Tick **Try fresh questions on what I missed** for new questions on the same ideas. The check stays `action_required` until they pass. A miss doesn't fail the job.
+- **Not quite yet.** The comment shows how many are left to revisit, then asks the missed questions again with the boxes cleared. The ones already right show ✅ and their answer. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Lock in again to pass. The check stays `action_required` until they pass. A miss doesn't fail the job.
 
 If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
 
-Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`, and reply `retry` for fresh questions.
+Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`. After a miss, they reply with picks for the questions asked again.
 
 There's one quiz comment per pull request. A new push replaces its quiz in place.
 
@@ -147,7 +149,11 @@ Ticks and replies run the workflow from the default branch (`main`). That file m
 
 ## Skill
 
-The skill tells your agent to run `shipquiz quiz` when a change is about to commit, push, or open a pull request. You can also invoke it by name. It is not a gate. The hook is what blocks the push. The skill never sees your API key, and it does not grade the diff itself. If the CLI is missing, the skill stops and shows the install commands.
+The skill has your agent quiz you when a change is about to commit, push, or open a pull request. You can also invoke it by name. An agent's shell has no terminal, so the quiz comes in two steps: `shipquiz quiz --json` prints the questions without the answer key, the agent asks you in chat, and `shipquiz answer 2,1` grades your picks on your machine. In Claude Code, the questions show up as clickable options. The skill tells the agent never to answer for you. It is not a gate: the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
+
+### Pushing without a terminal
+
+An editor's git button, a GUI client, or an agent pushes without a terminal, so the hook can't ask anything. It holds the push and says how to take the quiz. Run `shipquiz quiz` in a terminal (or have the agent use `--json`): it asks about exactly the push that was held. Once you pass, push again and it goes through.
 
 Claude Code and Cursor both read `.claude/skills`. Cursor also reads `.agents/skills`, which covers the other agents that look there.
 

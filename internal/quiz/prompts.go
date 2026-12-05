@@ -139,14 +139,16 @@ const verifySystem = "You output only JSON. No markdown fences, no preamble."
 
 const verifyTemplate = `Answer each multiple-choice question about this diff, using only the diff.
 
-Pick the one choice the diff clearly supports. Use 0 when no choice is clearly
-right, or when more than one could be right. Don't guess.
+Each question's choices are numbered "1", "2", and "3". Pick the one choice the
+diff clearly supports. Give its number in "choice" and copy its text exactly
+into "picked". Use 0 and an empty "picked" when no choice is clearly right, or
+when more than one could be right. Don't guess.
 
 Output only JSON:
 
 {
   "answers": [
-    {"id": "q1", "why": "one short clause", "choice": 2}
+    {"id": "q1", "why": "one short clause", "choice": 2, "picked": "the exact text of choice 2"}
   ]
 }
 
@@ -157,18 +159,23 @@ Diff:
 %s
 `
 
-// verifyQuestion is a question with its answer key removed.
+// verifyQuestion is a question with its answer key removed. Choices are keyed
+// "1"–"3": a bare JSON list left the model guessing whether to count from 0.
 type verifyQuestion struct {
-	ID       string   `json:"id"`
-	Question string   `json:"question"`
-	Choices  []string `json:"choices"`
+	ID       string            `json:"id"`
+	Question string            `json:"question"`
+	Choices  map[string]string `json:"choices"`
 }
 
 // VerifyPrompt asks the model to answer the questions blind, without the key.
 func VerifyPrompt(diff Diff, questions []Question) (system, user string) {
 	blind := make([]verifyQuestion, 0, len(questions))
 	for _, q := range questions {
-		blind = append(blind, verifyQuestion{ID: q.ID, Question: q.Question, Choices: q.Choices})
+		choices := make(map[string]string, len(q.Choices))
+		for i, choice := range q.Choices {
+			choices[itoa(i+1)] = choice
+		}
+		blind = append(blind, verifyQuestion{ID: q.ID, Question: q.Question, Choices: choices})
 	}
 	q, _ := json.MarshalIndent(blind, "", "  ")
 	return verifySystem, fmt.Sprintf(verifyTemplate, string(q), diff.Text)

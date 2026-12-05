@@ -16,7 +16,8 @@ func Run(args []string) int {
 		usage(os.Stdout)
 		return 0
 	}
-	if interactiveCommand(args[0]) {
+	// --json output is read by an agent, so it never stops to offer an update.
+	if interactiveCommand(args[0]) && !hasArg(args[1:], "--json") {
 		offerUpdate(args[0])
 	}
 	switch args[0] {
@@ -34,6 +35,8 @@ func Run(args []string) int {
 		return cmdUninstall()
 	case "quiz":
 		return cmdQuiz(args[1:])
+	case "answer":
+		return cmdAnswer(args[1:])
 	case "status":
 		return cmdStatus()
 	case "config":
@@ -53,6 +56,15 @@ func Run(args []string) int {
 	}
 }
 
+func hasArg(args []string, want string) bool {
+	for _, arg := range args {
+		if arg == want {
+			return true
+		}
+	}
+	return false
+}
+
 func usage(out *os.File) {
 	fmt.Fprintf(out, `ShipQuiz %s
 
@@ -63,6 +75,8 @@ A few questions about what your change does, before it ships.
   shipquiz uninstall             Remove the pre-push hook
   shipquiz quiz [--cached] [--again]
                                  Quiz the current change
+  shipquiz quiz --json [--retry] For agents: print the questions, no answers
+  shipquiz answer 2,1            For agents: grade the developer's picks
   shipquiz status                Show config, hook, and key validity
   shipquiz config                Print the resolved config
   shipquiz config set KEY VALUE  Update the global config
@@ -74,6 +88,9 @@ A few questions about what your change does, before it ships.
 The hook calls shipquiz hook-run. GitHub Actions calls shipquiz action-run.
 Keys stay in the macOS Keychain or a mode-0600 file. Diffs go only to your
 model provider, never to a ShipQuiz server.
+
+With no terminal (an IDE's git button, an agent), the hook holds the push.
+Pass shipquiz quiz, or quiz --json and answer, and the next push goes through.
 
 Skip one push:  SHIPQUIZ_SKIP=1 git push
                 git push --no-verify

@@ -110,22 +110,42 @@ func Verify(ctx context.Context, client llm.Client, model string, diff Diff, que
 		Answers []struct {
 			ID     string `json:"id"`
 			Choice int    `json:"choice"`
+			Picked string `json:"picked"`
 		} `json:"answers"`
 	}
 	if err := json.Unmarshal([]byte(extractJSON(raw)), &parsed); err != nil {
 		return nil, fmt.Errorf("could not parse check JSON: %w", err)
 	}
-	blind := make(map[string]int, len(parsed.Answers))
+	type pick struct {
+		choice int
+		text   string
+	}
+	blind := make(map[string]pick, len(parsed.Answers))
 	for _, a := range parsed.Answers {
-		blind[strings.ToLower(strings.TrimSpace(a.ID))] = a.Choice
+		blind[strings.ToLower(strings.TrimSpace(a.ID))] = pick{a.Choice, a.Picked}
 	}
 	var kept []Question
 	for _, q := range questions {
-		if choice, ok := blind[strings.ToLower(q.ID)]; ok && choice == q.CorrectChoice {
+		if p, ok := blind[strings.ToLower(q.ID)]; ok && blindChoice(q, p.choice, p.text) == q.CorrectChoice {
 			kept = append(kept, q)
 		}
 	}
 	return kept, nil
+}
+
+// blindChoice is the 1-based choice the check picked. The copied text wins
+// over the number, since models miscount list positions far more often than
+// they miscopy a sentence.
+func blindChoice(q Question, number int, picked string) int {
+	picked = strings.ToLower(strings.TrimSpace(picked))
+	if picked != "" {
+		for i, choice := range q.Choices {
+			if strings.ToLower(strings.TrimSpace(choice)) == picked {
+				return i + 1
+			}
+		}
+	}
+	return number
 }
 
 // FollowUp writes one fresh, checked question for each missed question, with

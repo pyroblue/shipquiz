@@ -109,9 +109,9 @@ export default function HomePage() {
             </p>
             <h2 className="mt-1 font-serif text-3xl">In the editor</h2>
             <p className="mt-3 leading-relaxed">
-              The skill tells your agent to run ShipQuiz when a change is about
-              to ship. You can also ask for it by name. It never sees your API
-              key, and it does not grade the diff itself.
+              The skill has your agent bring ShipQuiz&apos;s questions into the
+              chat when a change is about to ship. You answer; ShipQuiz grades
+              on your machine. The agent never sees the answer key.
             </p>
           </article>
         </div>
@@ -122,8 +122,10 @@ export default function HomePage() {
           <div>
             <h2 className="font-serif text-3xl">Your agent asks first.</h2>
             <p className="mt-4 leading-relaxed text-muted">
-              The skill tells your agent to quiz you before it calls a change
-              done. You can ask for it by name. It never sees your API key.
+              Before it pushes, your agent asks you ShipQuiz&apos;s questions
+              right in the chat. You pick, ShipQuiz grades, and the push goes
+              through. Pushing from your editor&apos;s git button works the same
+              way: run the quiz once and push again.
             </p>
             <p className="mt-4">
               <Link

@@ -17,6 +17,23 @@ type Entry struct {
 	Passed    bool      `json:"passed"`
 	Score     float64   `json:"score"`
 	At        time.Time `json:"at"`
+	// Asking and Answers carry a quiz across separate commands, for agents:
+	// `shipquiz quiz --json` sets Asking, and `shipquiz answer` fills Answers.
+	Asking  []string `json:"asking,omitempty"`
+	Answers []Answer `json:"answers,omitempty"`
+	// NoQuiz marks a change ShipQuiz couldn't write confident questions for.
+	// It's let through, and the next push of it shouldn't be held either.
+	NoQuiz bool `json:"no_quiz,omitempty"`
+}
+
+// Cleared reports whether this change may be pushed without asking again.
+func (e Entry) Cleared() bool {
+	return e.Passed && (e.NoQuiz || MultipleChoiceReady(e.Generated))
+}
+
+// NoQuizEntry records that there's no quiz for a change.
+func NoQuizEntry() Entry {
+	return Entry{Passed: true, NoQuiz: true}
 }
 
 // Key identifies a generated quiz for this diff, model, and style.

@@ -90,10 +90,10 @@ func TestNumberRepliesAndRetry(t *testing.T) {
 // tick worked and roughly how long the result takes.
 func TestWaitNotesFollowTheirBoxes(t *testing.T) {
 	asking := renderAsking("b", Marker{}, nil, "")
-	missed := renderMissed("b", Marker{}, quiz.Evaluation{}, "")
+	missed := renderAsking("b", missedMarker(), nil, "")
 	for _, c := range []struct{ body, box, note string }{
 		{asking, "<!-- sq:submit -->", lockInWait},
-		{missed, "<!-- sq:retry -->", retryWait},
+		{missed, "<!-- sq:submit -->", lockInWait},
 	} {
 		box := strings.Index(c.body, c.box)
 		note := strings.Index(c.body, c.note)
@@ -112,7 +112,7 @@ func TestWaitNotesFollowTheirBoxes(t *testing.T) {
 		}
 	}
 	// The workflow only starts a run for a ticked box, never for the note.
-	if readTicks(asking).Submit || readTicks(missed).Retry {
+	if readTicks(asking).Submit || readTicks(missed).Submit {
 		t.Fatal("the note reads as a tick")
 	}
 }
@@ -121,7 +121,7 @@ func TestHeadingsShareTheName(t *testing.T) {
 	ev := quiz.Evaluation{Overall: "pass", PerQuestion: []quiz.PerQuestion{{ID: "q1", Score: 2}}}
 	for _, body := range []string{
 		renderAsking("b", Marker{}, nil, ""),
-		renderMissed("b", Marker{}, quiz.Evaluation{}, ""),
+		renderAsking("b", missedMarker(), nil, ""),
 		renderPassed("b", Marker{}, ev),
 		renderNoQuiz(),
 		renderNothingToQuiz(),
@@ -132,6 +132,37 @@ func TestHeadingsShareTheName(t *testing.T) {
 	}
 	if !strings.Contains(renderPassed("b", Marker{}, ev), "## 🚢 ShipQuiz · Cleared to Ship 🫡 ✅\n") {
 		t.Fatal("passed heading")
+	}
+}
+
+// missedMarker is a round asking again about q2, after q1 was right.
+func missedMarker() Marker {
+	return Marker{
+		Missed: true,
+		Asking: []string{"q2"},
+		Quiz: quiz.Generated{Questions: []quiz.Question{
+			{ID: "q1", Question: "First?", Choices: []string{"A", "B", "C"}, CorrectChoice: 1},
+			{ID: "q2", Question: "Second?", Choices: []string{"D", "E", "F"}, CorrectChoice: 2},
+		}},
+		Answers:  []quiz.Answer{{ID: "q1", Choice: 1}, {ID: "q2", Choice: 3}},
+		CheckURL: "https://github.test/check",
+	}
+}
+
+// After a miss, the same comment asks the missed question again, boxes cleared.
+func TestAMissAsksTheMissedQuestionAgain(t *testing.T) {
+	body := renderAsking("b", missedMarker(), nil, "")
+	mustContain(t, body,
+		"## "+headingMissed+"\n",
+		"**1 of 2 · one to revisit**. Here's the one you missed. Have another go. [See what you missed](https://github.test/check)",
+		"### Q2\n\nSecond?",
+		"- [ ] E <!-- sq:q2:2 -->",
+		"- [ ] "+submitLabel,
+	)
+	// The one already right is shown as done: its answer, no boxes.
+	mustContain(t, body, "### Q1 ✅\n\nFirst?\n\n✅ A\n\n### Q2\n")
+	if strings.Contains(body, "<!-- sq:q1:") || strings.Contains(body, "- [x]") || strings.Contains(body, headingQuiz) {
+		t.Fatalf("only the missed question should have boxes, unticked:\n%s", body)
 	}
 }
 

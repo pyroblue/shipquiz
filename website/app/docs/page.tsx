@@ -161,15 +161,13 @@ export default function DocsPage() {
           <p className="leading-relaxed text-muted">
             The pull request author ticks one answer per question, then ticks{" "}
             <strong className="text-ink">Final answer, lock it in, I&apos;m ready to ship!</strong> About 30 seconds later
-            the same comment shows the result. On a miss, the comment shows how many are left to revisit, and the{" "}
-            <code className="font-mono text-ink">shipquiz</code> check&apos;s page explains each one. Tick{" "}
-            <strong className="text-ink">Try fresh questions on what I missed</strong> for new questions on the same
-            ideas.
+            the same comment shows the result. On a miss, the comment shows how many are left to revisit and asks the
+            missed questions again, boxes cleared. The ones already right show their answer. The <code className="font-mono text-ink">shipquiz</code> check&apos;s
+            page explains each one. Lock in again to pass.
           </p>
           <p className="leading-relaxed text-muted">
             Only the author&apos;s ticks count. On pull requests from forks, where boxes can&apos;t be ticked, the author
-            replies with their picks in order instead, and replies{" "}
-            <code className="font-mono text-ink">retry</code> for fresh questions.
+            replies with their picks in order instead.
           </p>
           <CodeBlock
             label="fork reply"
@@ -198,10 +196,16 @@ export default function DocsPage() {
         <section id="skill" className="space-y-4">
           <h2 className="font-serif text-3xl">Skill</h2>
           <p className="leading-relaxed text-muted">
-            Add the skill to a repo and the agent is told to run{" "}
-            <code className="font-mono text-ink">shipquiz quiz</code> when a change is about to commit, push, or open a pull request.
-            You can also invoke it by name. It is not a gate. The hook is what blocks the push.
-            If the CLI is missing, the skill stops and shows the install commands.
+            Agents run commands without a terminal, so the skill splits the quiz in two.{" "}
+            <code className="font-mono text-ink">shipquiz quiz --json</code> prints the questions without the answer key.
+            The agent asks you in chat (in Claude Code, as clickable options), then runs <code className="font-mono text-ink">shipquiz answer 2,1</code>, which
+            grades on your machine. The agent never answers for you and never sees the key. The skill is not a gate:
+            the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
+          </p>
+          <p className="leading-relaxed text-muted">
+            The same goes for any push without a terminal, like an editor&apos;s git button or a GUI client. The hook
+            holds the push and says so. Run <code className="font-mono text-ink">shipquiz quiz</code> in a terminal, and
+            it asks about exactly that push. Once you pass, push again.
           </p>
           <CodeBlock label="project skill" code={skillInstall} />
           <p className="leading-relaxed text-muted">
