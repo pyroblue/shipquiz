@@ -45,19 +45,19 @@ type ChatLine = {
   choice?: number;
 };
 
-/** A chat where the agent quizzes before it calls the change done. */
+/** A chat where the agent relays ShipQuiz's question and you answer it. */
 const skillChat: ChatLine[] = [
   { from: "you", text: "Ship this change.", typed: true, pause: 500 },
-  { from: "agent", text: "One question before I call it done.", pause: 700 },
+  { from: "agent", text: "ShipQuiz has one question for you before I push.", pause: 700 },
   {
     from: "agent",
     text: "Say a request arrives with an expired session. What happens now?",
     choices: ["The page renders, then redirects", "The handler returns 401 before the route runs", "The database query fails"],
-    choice: 2,
-    pause: 700,
+    pause: 900,
   },
-  { from: "agent", text: "Correct. The handler now checks the session before any route runs.", pause: 700 },
-  { from: "agent", text: "Cleared to ship.", pass: true, pause: 400 },
+  { from: "you", text: "2", typed: true, pause: 600 },
+  { from: "agent", text: "1 of 1. You and this change are on the same page.", pause: 600 },
+  { from: "agent", text: "Cleared to ship. Pushing now.", pass: true, pause: 400 },
 ];
 
 const typeMs = 28;

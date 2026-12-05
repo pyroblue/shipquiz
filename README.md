@@ -53,6 +53,8 @@ Set `base_url` when you use a host that speaks the OpenAI API. For Anthropic, `b
 | `shipquiz quiz` | Ask about the current change. Saved questions for this diff are reused. |
 | `shipquiz quiz --cached` | Use a saved quiz only. Exits with an error if there isn't one. |
 | `shipquiz quiz --again` | Ask again even if this diff already passed. |
+| `shipquiz quiz --json` | For agents: print the questions without the answer key. `--retry` asks fresh questions on what was missed. |
+| `shipquiz answer 2,1` | For agents: grade the developer's picks, in question order. `?` means not sure. |
 | `shipquiz status` | Show the config, the hook, and whether the API key works. |
 | `shipquiz config` | Print the config that will be used, including repo overrides. |
 | `shipquiz config set KEY VALUE` | Update one global setting, such as `quiz.timeout_seconds`. |
@@ -147,7 +149,11 @@ Ticks and replies run the workflow from the default branch (`main`). That file m
 
 ## Skill
 
-The skill tells your agent to run `shipquiz quiz` when a change is about to commit, push, or open a pull request. You can also invoke it by name. It is not a gate. The hook is what blocks the push. The skill never sees your API key, and it does not grade the diff itself. If the CLI is missing, the skill stops and shows the install commands.
+The skill has your agent quiz you when a change is about to commit, push, or open a pull request. You can also invoke it by name. An agent's shell has no terminal, so the quiz comes in two steps: `shipquiz quiz --json` prints the questions without the answer key, the agent asks you in chat, and `shipquiz answer 2,1` grades your picks on your machine. The skill tells the agent never to answer for you. It is not a gate: the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
+
+### Pushing without a terminal
+
+An editor's git button, a GUI client, or an agent pushes without a terminal, so the hook can't ask anything. It holds the push and says how to take the quiz. Run `shipquiz quiz` in a terminal (or have the agent use `--json`): it asks about exactly the push that was held. Once you pass, push again and it goes through.
 
 Claude Code and Cursor both read `.claude/skills`. Cursor also reads `.agents/skills`, which covers the other agents that look there.
 

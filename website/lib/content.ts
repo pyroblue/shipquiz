@@ -115,6 +115,8 @@ export const commands: { command: string; detail: string }[] = [
   { command: "shipquiz quiz", detail: "Ask about the current change. Saved questions for this diff are reused." },
   { command: "shipquiz quiz --cached", detail: "Use a saved quiz only. Exits with an error if there isn't one." },
   { command: "shipquiz quiz --again", detail: "Ask again even if this diff already passed." },
+  { command: "shipquiz quiz --json", detail: "For agents: print the questions without the answer key. Add --retry for fresh questions on misses." },
+  { command: "shipquiz answer 2,1", detail: "For agents: grade the developer's picks, in question order. ? means not sure." },
   { command: "shipquiz status", detail: "Show the config, the hook, and whether the API key works." },
   { command: "shipquiz config", detail: "Print the config that will be used, including repo overrides." },
   { command: "shipquiz config set KEY VALUE", detail: "Update one global setting, such as quiz.timeout_seconds." },

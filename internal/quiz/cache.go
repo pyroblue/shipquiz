@@ -17,6 +17,10 @@ type Entry struct {
 	Passed    bool      `json:"passed"`
 	Score     float64   `json:"score"`
 	At        time.Time `json:"at"`
+	// Asking and Answers carry a quiz across separate commands, for agents:
+	// `shipquiz quiz --json` sets Asking, and `shipquiz answer` fills Answers.
+	Asking  []string `json:"asking,omitempty"`
+	Answers []Answer `json:"answers,omitempty"`
 }
 
 // Key identifies a generated quiz for this diff, model, and style.

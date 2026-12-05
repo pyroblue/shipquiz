@@ -218,7 +218,13 @@ func cmdQuiz(args []string) int {
 	fs.SetOutput(os.Stderr)
 	cached := fs.Bool("cached", false, "use cached questions only")
 	again := fs.Bool("again", false, "ask again even if this diff already passed")
+	asJSON := fs.Bool("json", false, "print the questions as JSON for an agent; answer with shipquiz answer")
+	retry := fs.Bool("retry", false, "with --json: fresh questions on what was missed")
 	if err := fs.Parse(args); err != nil {
+		return 1
+	}
+	if *retry && !*asJSON {
+		fmt.Fprintln(os.Stderr, "shipquiz: --retry goes with --json. In a terminal, the menu after a miss offers fresh questions.")
 		return 1
 	}
 	if !gitx.Inside() {
@@ -226,11 +232,17 @@ func cmdQuiz(args []string) int {
 		return 1
 	}
 	fmt.Fprintln(os.Stderr, "shipquiz: analyzing diff…")
-	diff, err := diffForQuiz()
+	diff, held, err := diffForQuiz()
 	if err != nil {
 		return fail(err)
 	}
-	return runQuiz(diff, false, *cached, *again)
+	if held {
+		fmt.Fprintln(os.Stderr, "shipquiz: quizzing the push that's on hold")
+	}
+	if *asJSON {
+		return runAgentQuiz(os.Stdout, diff, *again, *retry)
+	}
+	return runQuiz(quizRun{diff: diff, cachedOnly: *cached, again: *again, held: held})
 }
 
 func cmdHookRun() int {
@@ -241,11 +253,12 @@ func cmdHookRun() int {
 	fmt.Fprintln(os.Stderr, "shipquiz: analyzing diff…")
 	var diffErr error
 	var diff quiz.Diff
+	var refs []quiz.Ref
 	if isTerminal(os.Stdin) {
-		diff, diffErr = diffForQuiz()
+		diff, _, diffErr = diffForQuiz()
 	} else {
 		raw := readAll(os.Stdin)
-		refs := parsePush(raw)
+		refs = parsePush(raw)
 		if len(strings.TrimSpace(raw)) == 0 || len(refs) == 0 {
 			fmt.Fprintln(os.Stderr, "shipquiz: nothing to push")
 			return 0
@@ -255,7 +268,7 @@ func cmdHookRun() int {
 	if diffErr != nil {
 		return fail(diffErr)
 	}
-	return runQuiz(diff, true, false, false)
+	return runQuiz(quizRun{diff: diff, hook: true, refs: refs})
 }
 
 func isTerminal(f *os.File) bool {

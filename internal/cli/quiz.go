@@ -17,7 +17,21 @@ import (
 	"github.com/shipquiz/shipquiz/internal/ui"
 )
 
-func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
+// quizRun is one quiz in the terminal, from the hook or `shipquiz quiz`.
+type quizRun struct {
+	diff       quiz.Diff
+	hook       bool
+	cachedOnly bool
+	again      bool
+	// refs is the push the hook is checking. It's saved when there's no
+	// terminal to ask in, so `shipquiz quiz` can ask about it instead.
+	refs []quiz.Ref
+	// held is true when diff is a push the hook held earlier.
+	held bool
+}
+
+func runQuiz(run quizRun) int {
+	diff, hook, cachedOnly, again := run.diff, run.hook, run.cachedOnly, run.again
 	root, _ := gitx.Root()
 	cfg, err := config.LoadForRepo(root)
 	if err != nil {
@@ -46,7 +60,25 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 	}
 	if hit && entry.Passed && quiz.MultipleChoiceReady(entry.Generated) && !again {
 		fmt.Fprintln(os.Stderr, "shipquiz: this diff already passed")
+		if hook {
+			quiz.ClearHeldPush(root)
+		}
 		return 0
+	}
+	// cleared forgets a held push once this quiz lets it through.
+	cleared := func() {
+		if hook || run.held {
+			quiz.ClearHeldPush(root)
+		}
+	}
+
+	if !con.interactive() {
+		if hook {
+			return holdPush(root, run.refs)
+		}
+		fmt.Fprintln(os.Stderr, "shipquiz: there's no terminal here to ask questions in.")
+		fmt.Fprintln(os.Stderr, "  Run shipquiz quiz in a terminal, or, from an agent, shipquiz quiz --json and then shipquiz answer.")
+		return 1
 	}
 
 	var generated quiz.Generated
@@ -85,6 +117,7 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 		}
 		ui.PrintResult(con.out, ev)
 		if ev.Passed() {
+			cleared()
 			return 0
 		}
 
@@ -103,6 +136,7 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 			case ui.MissPush:
 				entry.Passed = true
 				storeQuiz(key, entry)
+				cleared()
 				fmt.Fprintln(con.out, ui.Pass(con.out, "Pushing.")+" Thanks for reading through the answers.")
 				return 0
 			case ui.MissRetry:
@@ -154,6 +188,23 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 			}
 		}
 	}
+}
+
+// holdPush stops a push that has no terminal to ask in, like an IDE's git
+// button, a GUI client, or an agent. It saves the push so `shipquiz quiz`
+// asks about exactly that change; a pass there lets the next push through.
+func holdPush(root string, refs []quiz.Ref) int {
+	if len(refs) > 0 {
+		if err := quiz.SaveHeldPush(root, refs); err != nil {
+			fmt.Fprintf(os.Stderr, "shipquiz: cache: %v\n", err)
+		}
+	}
+	fmt.Fprint(os.Stderr, `shipquiz: this push needs a quick quiz, and there's no terminal here to ask it in.
+  In a terminal:   run  shipquiz quiz  then push again
+  In an agent:     run  shipquiz quiz --json, ask the developer, then  shipquiz answer
+  Skip this once:  git push --no-verify
+`)
+	return 1
 }
 
 // generateQuiz writes the first quiz for this diff. ok is false when the caller should return code.

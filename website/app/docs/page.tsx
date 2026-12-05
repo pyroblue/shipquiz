@@ -198,10 +198,16 @@ export default function DocsPage() {
         <section id="skill" className="space-y-4">
           <h2 className="font-serif text-3xl">Skill</h2>
           <p className="leading-relaxed text-muted">
-            Add the skill to a repo and the agent is told to run{" "}
-            <code className="font-mono text-ink">shipquiz quiz</code> when a change is about to commit, push, or open a pull request.
-            You can also invoke it by name. It is not a gate. The hook is what blocks the push.
-            If the CLI is missing, the skill stops and shows the install commands.
+            Agents run commands without a terminal, so the skill splits the quiz in two.{" "}
+            <code className="font-mono text-ink">shipquiz quiz --json</code> prints the questions without the answer key.
+            The agent asks you in chat, then runs <code className="font-mono text-ink">shipquiz answer 2,1</code>, which
+            grades on your machine. The agent never answers for you and never sees the key. The skill is not a gate:
+            the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
+          </p>
+          <p className="leading-relaxed text-muted">
+            The same goes for any push without a terminal, like an editor&apos;s git button or a GUI client. The hook
+            holds the push and says so. Run <code className="font-mono text-ink">shipquiz quiz</code> in a terminal, and
+            it asks about exactly that push. Once you pass, push again.
           </p>
           <CodeBlock label="project skill" code={skillInstall} />
           <p className="leading-relaxed text-muted">
