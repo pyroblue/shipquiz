@@ -166,3 +166,17 @@ func TestVerifyPromptNumbersTheChoices(t *testing.T) {
 		t.Fatalf("prompt = %s", user)
 	}
 }
+
+// With one question, any summary of the change is a hint, so there isn't one.
+func TestOneQuestionQuizHasNoSummary(t *testing.T) {
+	quiz := `{"size":"tiny","summary":"Makes retries include the cap.","questions":[
+	{"id":"q1","question":"Retry at the cap?","choices":["A","B","C"],"correct_choice":2,"explanation":"B."}]}`
+	client := &checkedClient{quizzes: []string{quiz}, blind: map[string]string{"Retry at the cap?": "B"}}
+	got, err := Generate(context.Background(), client, "m", Diff{Text: "+x\n"}, "default", 1, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Summary != "" {
+		t.Fatalf("summary = %q", got.Summary)
+	}
+}

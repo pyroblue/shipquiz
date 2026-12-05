@@ -67,7 +67,7 @@ func cmdStatus() int {
 	}
 	ui.Row(os.Stdout, "config", path)
 	ui.Row(os.Stdout, "timeout", fmt.Sprintf("%ds", cfg.Quiz.TimeoutSeconds))
-	ui.Row(os.Stdout, "pass", fmt.Sprintf("average >= %.2f and no zeros", cfg.Quiz.PassingAverage))
+	ui.Row(os.Stdout, "pass", "every question right")
 	if root != "" {
 		ui.Row(os.Stdout, "repo", root)
 		if hook.Installed() {
@@ -250,6 +250,7 @@ func cmdHookRun() int {
 		fmt.Fprintln(os.Stderr, "shipquiz: run this inside a git repository")
 		return 1
 	}
+	hookUpdateNotice(os.Stderr)
 	fmt.Fprintln(os.Stderr, "shipquiz: analyzing diff…")
 	var diffErr error
 	var diff quiz.Diff

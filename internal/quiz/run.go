@@ -47,6 +47,10 @@ func Generate(ctx context.Context, client llm.Client, model string, diff Diff, s
 			continue
 		}
 		g.Questions = renumber(kept)
+		if len(g.Questions) == 1 {
+			// With one question, any description of the change is a hint.
+			g.Summary = ""
+		}
 		return g, nil
 	}
 	return Generated{}, ErrNoConfidentQuiz

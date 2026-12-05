@@ -146,7 +146,7 @@ func TestAnthropicSendsLowEffort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := client.Complete(context.Background(), Request{Model: "claude-sonnet-4-5", User: "hi"})
+	text, err := client.Complete(context.Background(), Request{Model: "claude-sonnet-5-5", User: "hi"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestAnthropicDropsRejectedEffort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := client.Complete(context.Background(), Request{Model: "claude-sonnet-4-5", User: "hi"})
+	text, err := client.Complete(context.Background(), Request{Model: "claude-sonnet-5-5", User: "hi"})
 	if err != nil {
 		t.Fatal(err)
 	}

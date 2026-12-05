@@ -11,7 +11,7 @@ func TestSaveLoadAndRepoOverride(t *testing.T) {
 	t.Setenv("SHIPQUIZ_CONFIG_DIR", dir)
 
 	cfg := Default()
-	cfg.Model = "claude-haiku-4-5"
+	cfg.Model = "claude-haiku-5-5"
 	cfg.Hooks.PrePush = false
 	if err := Save(cfg); err != nil {
 		t.Fatal(err)
@@ -21,18 +21,18 @@ func TestSaveLoadAndRepoOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.Model != "claude-haiku-4-5" {
+	if loaded.Model != "claude-haiku-5-5" {
 		t.Fatalf("model = %q", loaded.Model)
 	}
 	if loaded.Hooks.PrePush {
 		t.Fatal("pre_push was saved false and loaded true")
 	}
-	if loaded.Quiz.PassingAverage != 1.5 {
-		t.Fatalf("passing average = %v", loaded.Quiz.PassingAverage)
+	if loaded.Quiz.MaxQuestions != 5 {
+		t.Fatalf("max questions = %v", loaded.Quiz.MaxQuestions)
 	}
 
 	repo := t.TempDir()
-	body := []byte("model = \"claude-sonnet-4-5\"\nskip_paths = [\"docs/**\"]\nquestion_style = \"failure-modes\"\n")
+	body := []byte("model = \"claude-sonnet-5-5\"\nskip_paths = [\"docs/**\"]\nquestion_style = \"failure-modes\"\n")
 	if err := os.WriteFile(filepath.Join(repo, ".shipquiz.toml"), body, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +40,7 @@ func TestSaveLoadAndRepoOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if merged.Model != "claude-sonnet-4-5" {
+	if merged.Model != "claude-sonnet-5-5" {
 		t.Fatalf("merged model = %q", merged.Model)
 	}
 	if merged.QuestionStyle != "failure-modes" {

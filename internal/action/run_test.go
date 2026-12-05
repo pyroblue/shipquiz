@@ -18,14 +18,14 @@ func TestApplyActionEnvLogsMissingProviderAndModel(t *testing.T) {
 	t.Setenv("SHIPQUIZ_BASE_URL", "")
 	stderr := captureFile(t, &os.Stderr)
 
-	cfg := applyActionEnv(config.Config{Provider: "anthropic", Model: "claude-sonnet-4-5"})
+	cfg := applyActionEnv(config.Config{Provider: "anthropic", Model: "claude-sonnet-5-5"})
 	got := stderr.stop()
-	if cfg.Provider != "anthropic" || cfg.Model != "claude-sonnet-4-5" {
+	if cfg.Provider != "anthropic" || cfg.Model != "claude-sonnet-5-5" {
 		t.Fatalf("cfg = %#v", cfg)
 	}
 	for _, want := range []string{
 		"SHIPQUIZ_PROVIDER is not set; using anthropic",
-		"SHIPQUIZ_MODEL is not set; using claude-sonnet-4-5",
+		"SHIPQUIZ_MODEL is not set; using claude-sonnet-5-5",
 		"SHIPQUIZ_BASE_URL is not set; using the provider default",
 	} {
 		if !strings.Contains(got, want) {
@@ -40,7 +40,7 @@ func TestApplyActionEnvKeepsExplicitValuesQuiet(t *testing.T) {
 	t.Setenv("SHIPQUIZ_BASE_URL", "https://api.x.ai/v1")
 	stderr := captureFile(t, &os.Stderr)
 
-	cfg := applyActionEnv(config.Config{Provider: "anthropic", Model: "claude-sonnet-4-5"})
+	cfg := applyActionEnv(config.Config{Provider: "anthropic", Model: "claude-sonnet-5-5"})
 	got := stderr.stop()
 	if cfg.Provider != "xai" || cfg.Model != "grok-4.6" || cfg.BaseURL != "https://api.x.ai/v1" {
 		t.Fatalf("cfg = %#v", cfg)

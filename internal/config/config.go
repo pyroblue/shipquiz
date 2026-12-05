@@ -12,10 +12,9 @@ import (
 
 // Quiz is the grading and timing policy.
 type Quiz struct {
-	MinQuestions   int     `toml:"min_questions"`
-	MaxQuestions   int     `toml:"max_questions"`
-	PassingAverage float64 `toml:"passing_average"`
-	TimeoutSeconds int     `toml:"timeout_seconds"`
+	MinQuestions   int `toml:"min_questions"`
+	MaxQuestions   int `toml:"max_questions"`
+	TimeoutSeconds int `toml:"timeout_seconds"`
 }
 
 // Hooks selects which git hooks shipquiz runs.
@@ -38,11 +37,10 @@ type Config struct {
 func Default() Config {
 	return Config{
 		Provider: "anthropic",
-		Model:    "claude-sonnet-4-5",
+		Model:    "claude-sonnet-5-5",
 		Quiz: Quiz{
 			MinQuestions:   1,
 			MaxQuestions:   5,
-			PassingAverage: 1.5,
 			TimeoutSeconds: 60,
 		},
 		Hooks:         Hooks{PrePush: true},
@@ -60,7 +58,7 @@ func DefaultModel(provider string) string {
 	case "xai":
 		return "grok-4.3"
 	default:
-		return "claude-sonnet-4-5"
+		return "claude-sonnet-5-5"
 	}
 }
 
@@ -173,12 +171,6 @@ func Set(cfg *Config, key, value string) error {
 			return fmt.Errorf("quiz.max_questions: %w", err)
 		}
 		cfg.Quiz.MaxQuestions = n
-	case "quiz.passing_average":
-		n, err := strconv.ParseFloat(value, 64)
-		if err != nil {
-			return fmt.Errorf("quiz.passing_average: %w", err)
-		}
-		cfg.Quiz.PassingAverage = n
 	case "quiz.timeout_seconds":
 		n, err := strconv.Atoi(value)
 		if err != nil {
@@ -211,9 +203,6 @@ func fillMissing(cfg *Config, meta toml.MetaData) {
 	if !meta.IsDefined("quiz", "max_questions") || cfg.Quiz.MaxQuestions == 0 {
 		cfg.Quiz.MaxQuestions = d.Quiz.MaxQuestions
 	}
-	if !meta.IsDefined("quiz", "passing_average") || cfg.Quiz.PassingAverage == 0 {
-		cfg.Quiz.PassingAverage = d.Quiz.PassingAverage
-	}
 	if !meta.IsDefined("quiz", "timeout_seconds") || cfg.Quiz.TimeoutSeconds == 0 {
 		cfg.Quiz.TimeoutSeconds = d.Quiz.TimeoutSeconds
 	}
@@ -241,10 +230,9 @@ type repoFile struct {
 	SkipPaths     []string `toml:"skip_paths"`
 	QuestionStyle *string  `toml:"question_style"`
 	Quiz          *struct {
-		MinQuestions   *int     `toml:"min_questions"`
-		MaxQuestions   *int     `toml:"max_questions"`
-		PassingAverage *float64 `toml:"passing_average"`
-		TimeoutSeconds *int     `toml:"timeout_seconds"`
+		MinQuestions   *int `toml:"min_questions"`
+		MaxQuestions   *int `toml:"max_questions"`
+		TimeoutSeconds *int `toml:"timeout_seconds"`
 	} `toml:"quiz"`
 	Hooks *struct {
 		PrePush *bool `toml:"pre_push"`
@@ -283,9 +271,6 @@ func applyRepo(cfg *Config, data []byte) error {
 		}
 		if over.Quiz.MaxQuestions != nil {
 			cfg.Quiz.MaxQuestions = *over.Quiz.MaxQuestions
-		}
-		if over.Quiz.PassingAverage != nil {
-			cfg.Quiz.PassingAverage = *over.Quiz.PassingAverage
 		}
 		if over.Quiz.TimeoutSeconds != nil {
 			cfg.Quiz.TimeoutSeconds = *over.Quiz.TimeoutSeconds

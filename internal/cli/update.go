@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -96,35 +97,53 @@ func considerUpdate(command string) (string, bool) {
 	if !interactiveCommand(command) || skipUpdateCheck() {
 		return "", false
 	}
+	return pendingUpdate(latestRelease())
+}
+
+// latestRelease returns what's known about the newest release, asking GitHub
+// when the cache is more than a day old (or an hour, after a failed lookup).
+func latestRelease() updateState {
 	state := loadUpdateState()
 	age := updateNow().Sub(state.CheckedAt)
 	if !state.CheckedAt.IsZero() && state.OK && age < updateInterval {
-		return pendingUpdate(state)
+		return state
 	}
 	if !state.CheckedAt.IsZero() && !state.OK && age < updateRetry {
-		return "", false
+		return state
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), updateLookup)
 	defer cancel()
 	rel, err := fetchReleaseFn(ctx)
-	if errors.Is(err, errNoRelease) {
-		state.CheckedAt = updateNow()
+	state.CheckedAt = updateNow()
+	switch {
+	case errors.Is(err, errNoRelease):
 		state.Latest = ""
 		state.OK = true
-		_ = saveUpdateState(state)
-		return "", false
-	}
-	if err != nil {
-		state.CheckedAt = updateNow()
+	case err != nil:
 		state.OK = false
-		_ = saveUpdateState(state)
-		return "", false
+	default:
+		state.Latest = rel.Tag
+		state.OK = true
 	}
-	state.CheckedAt = updateNow()
-	state.Latest = rel.Tag
-	state.OK = true
 	_ = saveUpdateState(state)
-	return pendingUpdate(state)
+	return state
+}
+
+// hookUpdateNotice tells a push about a newer release in one line. Pushes are
+// how most people use ShipQuiz, and they never get the update prompt. It never
+// asks and never waits on the network: a stale cache is refreshed in the
+// background, for the next push.
+func hookUpdateNotice(w io.Writer) {
+	if skipUpdateCheck() {
+		return
+	}
+	state := loadUpdateState()
+	if state.CheckedAt.IsZero() || updateNow().Sub(state.CheckedAt) >= updateInterval {
+		go latestRelease()
+	}
+	if tag, ok := pendingUpdate(state); ok {
+		fmt.Fprintf(w, "shipquiz: ShipQuiz %s is out (you have %s). Run shipquiz update to get it.\n", tag, version.Current)
+	}
 }
 
 // interactiveCommand is a command a person runs in a terminal.
