@@ -152,7 +152,11 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 			}
 			continue
 		}
-		fmt.Fprintf(&b, "### %s\n\n%s\n\n", questionHeading(q.ID, i+1), clean(q.Question))
+		mark := ""
+		if m.Missed {
+			mark = " ❌" // missed last round, asked again
+		}
+		fmt.Fprintf(&b, "### %s%s\n\n%s\n\n", questionHeading(q.ID, i+1), mark, clean(q.Question))
 		for j, choice := range q.Choices {
 			box := " "
 			if containsInt(picks[q.ID], j+1) {
