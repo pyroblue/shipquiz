@@ -34,7 +34,7 @@ func TestCheckedInWorkflowMatchesTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Workflow("anthropic", "claude-sonnet-4-5", "")
+	want := Workflow("anthropic", "claude-sonnet-5-5", "")
 	if string(got) != want {
 		t.Fatalf("checked-in workflow drifted from the template")
 	}

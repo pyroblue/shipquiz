@@ -119,7 +119,6 @@ export default function DocsPage() {
             <code className="font-mono text-ink">question_style</code>,{" "}
             <code className="font-mono text-ink">quiz.min_questions</code>,{" "}
             <code className="font-mono text-ink">quiz.max_questions</code>,{" "}
-            <code className="font-mono text-ink">quiz.passing_average</code>,{" "}
             <code className="font-mono text-ink">quiz.timeout_seconds</code>,{" "}
             <code className="font-mono text-ink">hooks.pre_push</code>.
           </p>
@@ -219,8 +218,9 @@ export default function DocsPage() {
         <section id="scoring" className="space-y-4">
           <h2 className="font-serif text-3xl">Scoring</h2>
           <p className="leading-relaxed text-muted">
-            Each terminal choice is 0 (incorrect) or 2 (correct). The CLI scores choices locally, so grading is
-            immediate and deterministic. Every question must be correct to pass.
+            Every question has to be right to pass. Answers are graded on your machine against the quiz&apos;s answer
+            key, so grading is instant and the same every time. Results read as a tally, like &ldquo;2 of 3&rdquo;,
+            never a score.
           </p>
           <p className="leading-relaxed text-muted">
             Questions have to be about what this diff changes. They do not ask about the rest of the application.

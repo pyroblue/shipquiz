@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 
 const links = [
   { href: "/#install", label: "Install" },
-  { href: "/#action", label: "Github Action" },
+  { href: "/#pull-request", label: "GitHub Action" },
   { href: "/#skill", label: "Skill" },
   { href: "/#hook", label: "Hook" },
   { href: "/docs", label: "Docs" },
@@ -16,15 +16,14 @@ const links = [
 export function SiteHeader() {
   const pathname = usePathname();
   const home = pathname === "/";
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  // The phone menu remembers the page it was opened on, so moving to
+  // another page closes it without an effect.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
 
   /** Close the phone menu after a choice. */
   function closeMenu() {
-    setOpen(false);
+    setOpenOn(null);
   }
 
   return (
@@ -53,7 +52,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls="site-menu"
           aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpenOn(open ? null : pathname)}
         >
           {open ? <CloseIcon /> : <MenuIcon />}
         </button>

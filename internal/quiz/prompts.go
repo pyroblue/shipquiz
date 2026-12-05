@@ -87,8 +87,12 @@ Select questions:
 
 ` + questionCraft + `
 Summary:
-- One friendly sentence naming the areas this change touches.
-- Orient the reader. Do not explain the behavior the questions ask about.
+- One friendly sentence naming where this change is: the files, functions, or
+  features it touches.
+- Say where, never what it now does. No behavior, values, limits, or outcomes:
+  the developer reads this before answering, so anything a question asks about
+  must not appear here. "Touches the retry loop in client.go" is right;
+  "makes retries inclusive of the cap" gives an answer away.
 
 Rules:
 - Produce between %d and %d questions. Never exceed %d. Never return zero questions.

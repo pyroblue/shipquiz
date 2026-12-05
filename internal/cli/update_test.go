@@ -3,8 +3,11 @@ package cli
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/shipquiz/shipquiz/internal/version"
 )
 
 func TestVersionNewer(t *testing.T) {
@@ -147,5 +150,45 @@ func TestSkipUpdateCheckClearsRerunMarker(t *testing.T) {
 	}
 	if os.Getenv("SHIPQUIZ_JUST_UPDATED") != "" {
 		t.Fatal("rerun marker still set")
+	}
+}
+
+func TestHookUpdateNoticeIsOneLineAndNeverAsks(t *testing.T) {
+	t.Setenv("SHIPQUIZ_CONFIG_DIR", t.TempDir())
+	t.Setenv("SHIPQUIZ_NO_UPDATE", "")
+	t.Setenv("CI", "")
+	t.Setenv("SHIPQUIZ_JUST_UPDATED", "")
+	save, saveVersion := fetchReleaseFn, version.Current
+	t.Cleanup(func() { fetchReleaseFn, version.Current = save, saveVersion })
+	fetchReleaseFn = func(context.Context) (githubRelease, error) {
+		t.Error("a fresh cache shouldn't touch the network")
+		return githubRelease{}, nil
+	}
+	version.Current = "0.1.0"
+	if err := saveUpdateState(updateState{CheckedAt: updateNow(), Latest: "v0.2.0", OK: true}); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	hookUpdateNotice(&out)
+	if out.String() != "shipquiz: ShipQuiz v0.2.0 is out (you have 0.1.0). Run shipquiz update to get it.\n" {
+		t.Fatalf("notice = %q", out.String())
+	}
+
+	if err := saveUpdateState(updateState{CheckedAt: updateNow(), Latest: "v0.2.0", Declined: "v0.2.0", OK: true}); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	hookUpdateNotice(&out)
+	if out.Len() != 0 {
+		t.Fatalf("a declined release still showed: %q", out.String())
+	}
+
+	t.Setenv("CI", "true")
+	if err := saveUpdateState(updateState{CheckedAt: updateNow(), Latest: "v0.3.0", OK: true}); err != nil {
+		t.Fatal(err)
+	}
+	hookUpdateNotice(&out)
+	if out.Len() != 0 {
+		t.Fatalf("CI should stay quiet: %q", out.String())
 	}
 }

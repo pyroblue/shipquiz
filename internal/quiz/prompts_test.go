@@ -41,7 +41,7 @@ func TestGenerationPromptSoundsLikeATeammate(t *testing.T) {
 		"Never require recalling an exact name",
 		"Never a trick",
 		"choice_notes",
-		"Do not explain the behavior the questions ask about.",
+		"Say where, never what it now does.",
 	} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q", want)

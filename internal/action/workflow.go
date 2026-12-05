@@ -14,7 +14,7 @@ func Workflow(provider, model, baseURL string) string {
 		provider = "anthropic"
 	}
 	if strings.TrimSpace(model) == "" {
-		model = "claude-sonnet-4-5"
+		model = "claude-sonnet-5-5"
 	}
 	baseLine := ""
 	if url := strings.TrimSpace(baseURL); url != "" {
@@ -45,12 +45,15 @@ permissions:
 jobs:
   quiz:
     # Runs on a push to the pull request, on a reply from its author, and when
-    # the author ticks "lock it in" or "try fresh questions" in the quiz comment.
-    # Ticking an answer box on its own doesn't start a run.
+    # the author ticks "lock it in" (or, on older comments, "try fresh
+    # questions") in the quiz comment. Ticking an answer box on its own, or a
+    # comment from anyone else (a reviewer, a deploy bot), doesn't start a run.
     if: >-
       github.event_name == 'pull_request' ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && (
-        (github.event.action == 'created' && !contains(github.event.comment.body, '<!-- shipquiz')) ||
+        (github.event.action == 'created' &&
+          github.event.comment.user.login == github.event.issue.user.login &&
+          !contains(github.event.comment.body, '<!-- shipquiz')) ||
         (github.event.action == 'edited' &&
           github.event.comment.user.login == 'github-actions[bot]' &&
           github.event.sender.login == github.event.issue.user.login &&

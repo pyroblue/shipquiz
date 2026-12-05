@@ -2,41 +2,55 @@
 
 import { useEffect, useState } from "react";
 import { ShipWheel } from "@/components/ship-wheel";
+import { useReducedMotion, wait } from "@/lib/motion";
 
-const deck = [
+type DiffLine = { kind: "add" | "del" | "same"; text: string };
+
+/** Each card is a small change and the question ShipQuiz would ask about it. */
+const deck: {
+  file: string;
+  diff: DiffLine[];
+  question: string;
+  choices: string[];
+  correct: number;
+}[] = [
   {
-    question: "What sits between the browser and a route?",
-    choices: ["The database", "The request handler", "The page component"],
-    correct: 2,
-  },
-  {
-    question: "Who decides whether a request is signed in?",
-    choices: ["The request handler", "The route", "The browser"],
+    file: "retry.go",
+    diff: [
+      { kind: "del", text: "if attempt < maxRetries {" },
+      { kind: "add", text: "if attempt <= maxRetries {" },
+    ],
+    question: "maxRetries is 3, and a call just failed for the third time. What happens now?",
+    choices: ["It tries once more", "It gives up, same as before", "It retries until it works"],
     correct: 1,
   },
   {
-    question: "How do public pages and signed-in routes fit together?",
-    choices: [
-      "Every page uses the same gate",
-      "Routes decide after rendering",
-      "Only signed-in routes cross the auth boundary",
+    file: "session.ts",
+    diff: [
+      { kind: "add", text: "if (session.expired) return res.status(401).end()" },
+      { kind: "same", text: "return handler(req, res)" },
     ],
+    question: "A request arrives with an expired session. What does it get now?",
+    choices: ["The page, then a redirect", "A 401, before the handler runs", "A database error"],
+    correct: 2,
+  },
+  {
+    file: "profile.ts",
+    diff: [
+      { kind: "del", text: "cache.set(key, profile)" },
+      { kind: "add", text: "cache.set(key, profile, { ttlSeconds: 60 })" },
+    ],
+    question: "Someone changes their display name. When do other pages show it?",
+    choices: ["Right away", "Only after a restart", "Within about a minute"],
     correct: 3,
   },
 ];
 
 /** How long the stamp stays up before the next card flips in. */
-const holdMs = 2800;
-const chooseMs = 1100;
+const holdMs = 3200;
+const chooseMs = 1600;
 /** Delay after the choice lands before the stamp appears. */
 const markMs = 500;
-
-/** Wait, and remember the timer so it can be cleared. */
-function wait(ms: number, timers: number[]) {
-  return new Promise<void>((resolve) => {
-    timers.push(window.setTimeout(resolve, ms));
-  });
-}
 
 /** A white check, drawn heavy enough to read inside the stamp. */
 function CheckMark() {
@@ -61,12 +75,34 @@ function CorrectMark() {
       <span className="inline-flex h-7 w-7 items-center justify-center bg-stamp text-paper">
         <CheckMark />
       </span>
-      Correct
+      Cleared to ship
     </p>
   );
 }
 
-/** One card: the question, three choices, and the selected answer. */
+/** The change itself, as a two-line diff. */
+function DiffSnippet({ file, lines }: { file: string; lines: DiffLine[] }) {
+  return (
+    <div className="mt-3 border border-line bg-paper font-mono text-[12.5px] leading-relaxed">
+      <p className="border-b border-line px-3 py-1 text-[11px] text-muted">{file}</p>
+      <div className="px-3 py-2">
+        {lines.map((line) => (
+          <p
+            key={line.kind + line.text}
+            className={`break-all ${
+              line.kind === "add" ? "text-add" : line.kind === "del" ? "text-del line-through decoration-del/40" : "text-muted"
+            }`}
+          >
+            <span className="mr-2 select-none">{line.kind === "add" ? "+" : line.kind === "del" ? "-" : " "}</span>
+            {line.text}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One card: the change, the question it raises, three choices, and the pick. */
 function QuizCard({
   example,
   index,
@@ -81,17 +117,19 @@ function QuizCard({
   return (
     <div className="quiz-card h-full p-6 text-ink">
       <p className="text-xs tracking-[0.07em] text-muted">
-        Question {index + 1}/{deck.length}
+        Example {index + 1}/{deck.length} · the change
       </p>
-      <p className="mt-3 min-h-[4.5rem] font-sans text-2xl leading-snug">{example.question}</p>
-      <div className="mt-5 space-y-2 font-mono text-sm">
+      <DiffSnippet file={example.file} lines={example.diff} />
+      <p className="mt-4 text-xs tracking-[0.07em] text-muted">the question</p>
+      <p className="mt-1 min-h-[3.5rem] font-sans text-xl leading-snug">{example.question}</p>
+      <div className="mt-4 space-y-2 font-mono text-sm">
         {example.choices.map((choice, choiceIndex) => {
           const number = choiceIndex + 1;
           const active = selected === number;
           return (
             <p
               key={choice}
-              className={`flex min-h-16 items-center rounded-sm border-2 px-3 py-2 transition-colors ${
+              className={`flex min-h-11 items-center rounded-sm border-2 px-3 py-1.5 transition-colors ${
                 active ? "border-stamp bg-sky font-bold text-ink" : "border-line text-muted"
               }`}
             >
@@ -110,20 +148,12 @@ function QuizCard({
   );
 }
 
-/** A paper stack that selects an answer, shows Correct!, then flips. */
+/** A paper stack: a change, the question about it, the pick, then the next. */
 export function QuizStack() {
-  const [reduced, setReduced] = useState(false);
+  const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [marked, setMarked] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     if (reduced) return;
@@ -160,13 +190,7 @@ export function QuizStack() {
     return (
       <div className="relative space-y-4" aria-hidden="true">
         {deck.map((example, card) => (
-          <QuizCard
-            key={example.question}
-            example={example}
-            index={card}
-            selected={example.correct}
-            marked
-          />
+          <QuizCard key={example.question} example={example} index={card} selected={example.correct} marked />
         ))}
         <ShipWheel />
       </div>

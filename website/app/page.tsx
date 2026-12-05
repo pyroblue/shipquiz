@@ -3,8 +3,9 @@ import { CodeBlock } from "@/components/code-block";
 import { QuizStack } from "@/components/quiz-stack";
 import { ShipLoop } from "@/components/ship-loop";
 import { ShipTitle } from "@/components/ship-title";
+import { PRDemo } from "@/components/pr-demo";
 import { SkillDemo, TerminalDemo } from "@/components/terminal-demo";
-import { commands, installCommand, sourceBuild } from "@/lib/content";
+import { commands, faq, homeCommands, installCommand, sourceBuild } from "@/lib/content";
 
 /** Marketing page: install the hook, the Action, or the agent skill. */
 export default function HomePage() {
@@ -32,11 +33,26 @@ export default function HomePage() {
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            ShipQuiz asks a few questions about your change. It can block{" "}
-            <code className="font-mono text-stamp">git push</code>, fail a CI
-            check, or run on its own as a skill. You might not have written the
-            code. You still have to understand the architecture. You use your
-            own API key and model. The diff never goes to a ShipQuiz server.
+            ShipQuiz asks a few friendly questions about what your change
+            does, before it ships: on <code className="font-mono text-stamp">git push</code>,
+            on the pull request, or in your agent&apos;s chat. You might not
+            have written every line. You should still know what it does.
+          </p>
+          <p className="mt-3 max-w-xl leading-relaxed text-muted">
+            Your API key, your model. The diff goes only to your model
+            provider.
+          </p>
+          <div className="mt-6 max-w-xl">
+            <CodeBlock label="Install on macOS or Linux" code={installCommand} />
+          </div>
+          <p className="mt-3 text-sm">
+            <Link
+              href="/docs"
+              className="text-stamp underline decoration-stamp/40 underline-offset-4 hover:decoration-stamp"
+            >
+              Read the docs
+            </Link>
+            <span className="text-muted"> · setup takes about a minute</span>
           </p>
         </div>
         <QuizStack />
@@ -87,14 +103,14 @@ export default function HomePage() {
               <span className="text-stamp">
                 <GitHubIcon />
               </span>
-              github action
+              GitHub Action
             </p>
             <h2 className="mt-1 font-serif text-3xl">On the pull request</h2>
             <p className="mt-3 leading-relaxed">
-              The Action posts the questions as a comment and opens a check
-              named <code className="font-mono">shipquiz</code>. Reply with the
-              selected numbers, and the check then passes or fails with an
-              explanation of the correct answer.
+              The questions arrive as a comment with checkboxes. The author
+              ticks an answer for each and locks it in. Miss one, and it&apos;s
+              asked again right there. A check named{" "}
+              <code className="font-mono">shipquiz</code> turns green on a pass.
             </p>
             <p className="command mt-4 border-t border-line pt-3 font-mono text-sm text-muted">
               shipquiz github-action
@@ -109,11 +125,47 @@ export default function HomePage() {
             </p>
             <h2 className="mt-1 font-serif text-3xl">In the editor</h2>
             <p className="mt-3 leading-relaxed">
-              The skill has your agent bring ShipQuiz&apos;s questions into the
-              chat when a change is about to ship. You answer; ShipQuiz grades
-              on your machine. The agent never sees the answer key.
+              Your agent asks you ShipQuiz&apos;s questions in the chat before
+              it pushes. You answer; ShipQuiz grades on your machine.
             </p>
           </article>
+        </div>
+      </section>
+
+      <section id="hook" className="border-t border-line">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
+          <div>
+            <h2 className="font-serif text-3xl">You push. It asks.</h2>
+            <p className="mt-4 leading-relaxed text-muted">
+              <code className="font-mono text-stamp">git push</code> stops for a
+              question about the change. Answer it, and the push finishes.
+            </p>
+          </div>
+          <TerminalDemo />
+        </div>
+      </section>
+
+      <section id="pull-request" className="border-t border-line">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
+          <div>
+            <h2 className="font-serif text-3xl">Tick, lock it in, ship.</h2>
+            <p className="mt-4 leading-relaxed text-muted">
+              On a pull request, the quiz is one comment with checkboxes. Only
+              the author&apos;s ticks count. Miss one, and the same comment
+              asks it again, with the ones you got right marked done. The
+              explanations stay on the check&apos;s page, out of the
+              conversation.
+            </p>
+            <p className="mt-4">
+              <Link
+                href="/docs#action"
+                className="text-stamp underline decoration-stamp/40 underline-offset-4 hover:decoration-stamp"
+              >
+                How to add the Action
+              </Link>
+            </p>
+          </div>
+          <PRDemo />
         </div>
       </section>
 
@@ -140,16 +192,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="hook" className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-14 lg:grid-cols-[0.75fr_1.25fr]">
-          <div>
-            <h2 className="font-serif text-3xl">You push. It asks.</h2>
-            <p className="mt-4 leading-relaxed text-muted">
-              <code className="font-mono text-stamp">git push</code> stops for a
-              question about the change. Answer it, and the push finishes.
-            </p>
-          </div>
-          <TerminalDemo />
+      <section id="faq" className="border-t border-line">
+        <div className="mx-auto max-w-6xl px-5 py-14">
+          <h2 className="font-serif text-3xl">Questions you might have</h2>
+          <dl className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
+            {faq.map((item) => (
+              <div key={item.question}>
+                <dt className="font-bold">{item.question}</dt>
+                <dd className="mt-2 leading-relaxed text-muted">{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -157,7 +210,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-5 py-14">
           <h2 className="font-serif text-3xl">Commands</h2>
           <dl className="mt-8 divide-y divide-line border-y border-line">
-            {commands.map((item) => (
+            {commands.filter((item) => homeCommands.includes(item.command)).map((item) => (
               <div
                 key={item.command}
                 className="grid gap-2 py-4 md:grid-cols-[22rem_1fr]"
@@ -172,7 +225,7 @@ export default function HomePage() {
             className="mt-8 inline-flex items-center gap-2.5 bg-ink px-5 py-2.5 text-base font-bold tracking-[0.06em] text-paper uppercase hover:bg-stamp"
           >
             <CompassMark />
-            Full docs
+            All commands and docs
           </Link>
         </div>
       </section>

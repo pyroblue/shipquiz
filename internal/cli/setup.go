@@ -193,7 +193,7 @@ func suggestedModels(provider string) []string {
 	case "xai":
 		return []string{config.DefaultModel("xai"), "grok-4.7"}
 	default:
-		return []string{config.DefaultModel("anthropic"), "claude-haiku-4-5"}
+		return []string{config.DefaultModel("anthropic"), "claude-haiku-5-5"}
 	}
 }
 

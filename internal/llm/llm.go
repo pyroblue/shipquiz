@@ -101,7 +101,7 @@ func (c *anthropicClient) Complete(ctx context.Context, req Request) (string, er
 func (c *anthropicClient) complete(ctx context.Context, req Request, withEffort bool) (string, error) {
 	body := map[string]any{
 		"model":      req.Model,
-		"max_tokens": maxTokens(req.MaxTokens),
+		"max_tokens": anthropicMaxTokens(req.MaxTokens),
 		"system":     req.System,
 		"messages": []map[string]string{
 			{"role": "user", "content": req.User},
@@ -328,6 +328,18 @@ func skipModel(id string) bool {
 		}
 	}
 	return false
+}
+
+// anthropicMinTokens leaves room for thinking, which newer Claude models
+// always do and which counts against max_tokens. A cap is not a charge:
+// only the tokens actually used are billed.
+const anthropicMinTokens = 4096
+
+func anthropicMaxTokens(n int) int {
+	if n := maxTokens(n); n > anthropicMinTokens {
+		return n
+	}
+	return anthropicMinTokens
 }
 
 func maxTokens(n int) int {
