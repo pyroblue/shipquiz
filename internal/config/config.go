@@ -251,6 +251,12 @@ type repoFile struct {
 	} `toml:"hooks"`
 }
 
+// ApplyRepoFile applies a .shipquiz.toml read from somewhere other than the
+// working tree, such as a pull request's base commit.
+func ApplyRepoFile(cfg *Config, data []byte) error {
+	return applyRepo(cfg, data)
+}
+
 func applyRepo(cfg *Config, data []byte) error {
 	var over repoFile
 	if _, err := toml.Decode(string(data), &over); err != nil {

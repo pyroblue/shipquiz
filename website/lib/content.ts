@@ -44,7 +44,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   issue_comment:
-    types: [created]
+    types: [created, edited]
 
 permissions:
   contents: read
@@ -53,7 +53,24 @@ permissions:
 
 jobs:
   quiz:
-    if: github.event_name == 'pull_request' || (github.event_name == 'issue_comment' && github.event.issue.pull_request && !contains(github.event.comment.body, '<!-- shipquiz'))
+    # Runs on a push to the pull request, on a reply from its author, and when
+    # the author ticks "lock it in" or "try fresh questions" in the quiz comment.
+    # Ticking an answer box on its own doesn't start a run.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request && (
+        (github.event.action == 'created' && !contains(github.event.comment.body, '<!-- shipquiz')) ||
+        (github.event.action == 'edited' &&
+          github.event.comment.user.login == 'github-actions[bot]' &&
+          github.event.sender.login == github.event.issue.user.login &&
+          (contains(github.event.comment.body, '- [x] **Final answer') || contains(github.event.comment.body, '- [x] **Try fresh questions')))
+      ))
+    # One run per pull request at a time, so two runs never rewrite the quiz
+    # comment over each other. This sits on the job, not the workflow, so
+    # comments that skip the job don't take a place in the queue.
+    concurrency:
+      group: shipquiz-\${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Resolve checkout ref

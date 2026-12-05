@@ -15,6 +15,17 @@ type Question struct {
 	Choices       []string `json:"choices,omitempty"`
 	CorrectChoice int      `json:"correct_choice,omitempty"`
 	Explanation   string   `json:"explanation,omitempty"`
+	// ChoiceNotes lines up with Choices. Each wrong choice gets one sentence on
+	// why it is tempting and what actually happens. The correct choice's note is empty.
+	ChoiceNotes []string `json:"choice_notes,omitempty"`
+}
+
+// NoteFor returns the note for a 1-based choice, or "" when there is none.
+func (q Question) NoteFor(choice int) string {
+	if choice < 1 || choice > len(q.ChoiceNotes) {
+		return ""
+	}
+	return q.ChoiceNotes[choice-1]
 }
 
 // Generated is the model’s quiz for a diff.
@@ -29,12 +40,6 @@ type Answer struct {
 	ID     string `json:"id"`
 	Text   string `json:"text,omitempty"`
 	Choice int    `json:"choice,omitempty"`
-}
-
-// Reply is a model's reading of a freeform pull-request comment.
-type Reply struct {
-	Attempted bool     `json:"attempted"`
-	Answers   []Answer `json:"answers"`
 }
 
 // PerQuestion is the grade for one answer.
@@ -55,6 +60,56 @@ type Evaluation struct {
 // Passed reports whether the quiz cleared the bar.
 func (e Evaluation) Passed() bool {
 	return e.Overall == "pass"
+}
+
+// Right counts the questions that got full credit.
+func (e Evaluation) Right() int {
+	n := 0
+	for _, item := range e.PerQuestion {
+		if item.Score >= 2 {
+			n++
+		}
+	}
+	return n
+}
+
+// Tally reads like "2 of 3", plus a gentle note when some are left to revisit.
+func (e Evaluation) Tally() string {
+	total := len(e.PerQuestion)
+	right := e.Right()
+	tally := fmt.Sprintf("%d of %d", right, total)
+	switch total - right {
+	case 0:
+		return tally
+	case 1:
+		return tally + " · one to revisit"
+	default:
+		return tally + fmt.Sprintf(" · %d to revisit", total-right)
+	}
+}
+
+// SizeLabel is the friendly name shown for the model's size bucket.
+func SizeLabel(size string) string {
+	switch strings.ToLower(strings.TrimSpace(size)) {
+	case "trivial", "tiny":
+		return "Quick one"
+	case "small":
+		return "Small change"
+	case "medium":
+		return "Medium change"
+	case "large":
+		return "Big change"
+	default:
+		return "This change"
+	}
+}
+
+// CountLabel reads like "1 question" or "3 questions".
+func CountLabel(n int) string {
+	if n == 1 {
+		return "1 question"
+	}
+	return fmt.Sprintf("%d questions", n)
 }
 
 // Enforce applies the v1 pass rule: average >= passing and no zero scores.
@@ -102,26 +157,26 @@ func GradeChoices(questions []Question, answers []Answer) Evaluation {
 	}
 	ev := Evaluation{
 		Overall:  "pass",
-		Feedback: "Every choice is correct.",
+		Feedback: "You and this change are on the same page.",
 	}
 	for _, question := range questions {
 		answer := byID[question.ID]
 		item := PerQuestion{ID: question.ID}
 		if answer.Choice == question.CorrectChoice && question.CorrectChoice > 0 {
 			item.Score = 2
-			item.Comment = "Correct."
+			item.Comment = "Got it."
 		} else {
 			item.Score = 0
 			item.Comment = question.Explanation
 			if item.Comment == "" {
-				item.Comment = "Choose the answer that best explains this change."
+				item.Comment = "Worth another look at what this part of the change does."
 			}
 			ev.Overall = "fail"
 		}
 		ev.PerQuestion = append(ev.PerQuestion, item)
 	}
 	if ev.Overall == "fail" {
-		ev.Feedback = "Review the explanation, then choose what to do next."
+		ev.Feedback = "Have a look at the notes, then pick what's next."
 	}
 	return Enforce(ev, questions, 2)
 }
@@ -170,6 +225,12 @@ func RotateChoices(g *Generated) {
 		for j, choice := range choices {
 			question.Choices[(j+offset)%len(choices)] = choice
 		}
+		if len(question.ChoiceNotes) == len(choices) {
+			notes := append([]string(nil), question.ChoiceNotes...)
+			for j, note := range notes {
+				question.ChoiceNotes[(j+offset)%len(notes)] = note
+			}
+		}
 		question.CorrectChoice = (question.CorrectChoice-1+offset)%len(choices) + 1
 	}
 }
@@ -206,6 +267,14 @@ func Normalize(g Generated, minQ, maxQ int) Generated {
 		q.Explanation = strings.TrimSpace(q.Explanation)
 		for i := range q.Choices {
 			q.Choices[i] = strings.TrimSpace(q.Choices[i])
+		}
+		// Notes are optional. A list that doesn't line up with the choices
+		// would attach a note to the wrong answer, so drop it.
+		if len(q.ChoiceNotes) != len(q.Choices) {
+			q.ChoiceNotes = nil
+		}
+		for i := range q.ChoiceNotes {
+			q.ChoiceNotes[i] = strings.TrimSpace(q.ChoiceNotes[i])
 		}
 		if q.Question == "" {
 			continue

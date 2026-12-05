@@ -71,6 +71,8 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 	if !ok {
 		return code
 	}
+	// asked is what this round put on screen, so the review covers only that.
+	asked := generated.Questions
 
 	for {
 		ev := quiz.GradeChoices(generated.Questions, answers)
@@ -78,83 +80,147 @@ func runQuiz(diff quiz.Diff, hook, cachedOnly, again bool) int {
 		entry.Passed = ev.Passed()
 		entry.Score = ev.Score
 		storeQuiz(key, entry)
+		if !ev.Passed() {
+			ui.PrintReview(con.out, asked, answers)
+		}
 		ui.PrintResult(con.out, ev)
 		if ev.Passed() {
 			return 0
 		}
 
-		action, actionErr := ui.ChooseMissAction(con.in, con.file, con.out, len(missedQuestions(generated.Questions, ev)) > 0, !cachedOnly)
-		if actionErr != nil {
-			if hook || errors.Is(actionErr, io.EOF) {
-				fmt.Fprintln(con.out, ui.Fail(con.out, "Push blocked."))
+	menu:
+		for {
+			missed := missedQuestions(generated.Questions, ev)
+			action, actionErr := ui.ChooseMissAction(con.in, con.file, con.out, len(missed) > 0 && !cachedOnly, !cachedOnly)
+			if actionErr != nil {
+				if hook || errors.Is(actionErr, io.EOF) {
+					fmt.Fprintln(con.out, ui.Muted(con.out, "Holding the push. Run git push again when you're ready."))
+					return 1
+				}
+				return fail(actionErr)
+			}
+			switch action {
+			case ui.MissPush:
+				entry.Passed = true
+				storeQuiz(key, entry)
+				fmt.Fprintln(con.out, ui.Pass(con.out, "Pushing.")+" Thanks for reading through the answers.")
+				return 0
+			case ui.MissRetry:
+				var followUps []quiz.Question
+				err := modelCall(cfg, "writing fresh questions", func(ctx context.Context, client llm.Client) error {
+					var err error
+					followUps, err = quiz.FollowUp(ctx, client, cfg.Model, diff, missed)
+					return err
+				})
+				if err != nil {
+					menuFailure(err, cfg)
+					continue
+				}
+				generated.Questions = replaceQuestions(generated.Questions, followUps)
+				entry.Generated = generated
+				storeQuiz(key, entry)
+				ui.PrintFollowUpIntro(con.out, len(followUps))
+				retried, code, ok := readChoices(con, hook, followUps)
+				if !ok {
+					return code
+				}
+				answers = mergeAnswers(answers, retried)
+				asked = followUps
+				break menu
+			case ui.MissNew:
+				var next quiz.Generated
+				err := modelCall(cfg, "generating questions", func(ctx context.Context, client llm.Client) error {
+					var err error
+					next, err = quiz.Generate(ctx, client, cfg.Model, diff, cfg.QuestionStyle, cfg.Quiz.MinQuestions, cfg.Quiz.MaxQuestions)
+					return err
+				})
+				if err != nil {
+					menuFailure(err, cfg)
+					continue
+				}
+				generated = next
+				entry = quiz.Entry{Generated: generated}
+				storeQuiz(key, entry)
+				ui.PrintIntro(con.out, generated)
+				answers, code, ok = readChoices(con, hook, generated.Questions)
+				if !ok {
+					return code
+				}
+				asked = generated.Questions
+				break menu
+			default:
+				fmt.Fprintln(con.out, ui.Muted(con.out, "Holding the push. Run git push again when you're ready."))
 				return 1
 			}
-			return fail(actionErr)
-		}
-		switch action {
-		case ui.MissPush:
-			entry.Passed = true
-			storeQuiz(key, entry)
-			fmt.Fprintln(con.out, ui.Pass(con.out, "Push allowed.")+" You read the answers.")
-			return 0
-		case ui.MissRetry:
-			retried, code, ok := readChoices(con, hook, missedQuestions(generated.Questions, ev))
-			if !ok {
-				return code
-			}
-			answers = mergeAnswers(answers, retried)
-		case ui.MissRestart:
-			answers, code, ok = readChoices(con, hook, generated.Questions)
-			if !ok {
-				return code
-			}
-		case ui.MissNew:
-			next, code, ok := generateQuiz(cfg, diff, hook, con)
-			if !ok {
-				if code == 0 {
-					return 0
-				}
-				continue
-			}
-			generated = next
-			entry = quiz.Entry{Generated: generated}
-			storeQuiz(key, entry)
-			ui.PrintIntro(con.out, generated)
-			answers, code, ok = readChoices(con, hook, generated.Questions)
-			if !ok {
-				return code
-			}
-		default:
-			fmt.Fprintln(con.out, ui.Fail(con.out, "Push blocked."))
-			return 1
 		}
 	}
 }
 
-// generateQuiz asks the model for questions. ok is false when the caller should return code.
+// generateQuiz writes the first quiz for this diff. ok is false when the caller should return code.
 func generateQuiz(cfg config.Config, diff quiz.Diff, hook bool, con console) (quiz.Generated, int, bool) {
-	apiKey, err := keychain.Get(cfg.Provider)
+	var generated quiz.Generated
+	var genCtx context.Context
+	err := modelCall(cfg, "generating questions", func(ctx context.Context, client llm.Client) error {
+		genCtx = ctx
+		var err error
+		generated, err = quiz.Generate(ctx, client, cfg.Model, diff, cfg.QuestionStyle, cfg.Quiz.MinQuestions, cfg.Quiz.MaxQuestions)
+		return err
+	})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "shipquiz: no API key. Run shipquiz setup.")
-		return quiz.Generated{}, 1, false
-	}
-	client, err := llm.New(cfg.Provider, cfg.BaseURL, apiKey)
-	if err != nil {
-		return quiz.Generated{}, fail(err), false
-	}
-	genCtx, cancel := quiz.WithTimeout(context.Background(), cfg.Quiz.TimeoutSeconds)
-	stop := ui.Spin(os.Stderr, "generating questions")
-	generated, err := quiz.Generate(genCtx, client, cfg.Model, diff, cfg.QuestionStyle, cfg.Quiz.MinQuestions, cfg.Quiz.MaxQuestions)
-	stop()
-	cancel()
-	if err != nil {
+		if genCtx == nil {
+			genCtx = context.Background()
+		}
 		return quiz.Generated{}, generationFailure(err, genCtx, hook, con, cfg), false
 	}
 	return generated, 0, true
 }
 
+// modelCall runs fn with the user's model client, a spinner, and the configured timeout.
+func modelCall(cfg config.Config, label string, fn func(ctx context.Context, client llm.Client) error) error {
+	apiKey, err := keychain.Get(cfg.Provider)
+	if err != nil {
+		return errNoKey
+	}
+	client, err := llm.New(cfg.Provider, cfg.BaseURL, apiKey)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := quiz.WithTimeout(context.Background(), cfg.Quiz.TimeoutSeconds)
+	defer cancel()
+	stop := ui.Spin(os.Stderr, label)
+	err = fn(ctx, client)
+	stop()
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) && !errors.Is(err, context.DeadlineExceeded) {
+		err = fmt.Errorf("%w: %v", context.DeadlineExceeded, err)
+	}
+	return err
+}
+
+var errNoKey = errors.New("no API key. Run shipquiz setup")
+
+// menuFailure explains a model call that failed after a missed quiz. The
+// developer goes back to the menu; a failure here never lets the push through.
+func menuFailure(err error, cfg config.Config) {
+	switch {
+	case errors.Is(err, quiz.ErrNoConfidentQuiz):
+		fmt.Fprintln(os.Stderr, "shipquiz: couldn't write fresh questions I'm confident about. Try again, or pick another option.")
+	case errors.Is(err, context.DeadlineExceeded):
+		fmt.Fprintf(os.Stderr, "shipquiz: timed out after %ds writing questions. Try again, or pick another option.\n", timeoutSeconds(cfg))
+	default:
+		fmt.Fprintf(os.Stderr, "shipquiz: %v\n", err)
+	}
+}
+
 // generationFailure prints a generation error and the exit code for it.
 func generationFailure(err error, ctx context.Context, hook bool, con console, cfg config.Config) int {
+	if errors.Is(err, errNoKey) {
+		fmt.Fprintln(os.Stderr, "shipquiz: no API key. Run shipquiz setup.")
+		return 1
+	}
+	if errors.Is(err, quiz.ErrNoConfidentQuiz) {
+		fmt.Fprintln(os.Stderr, "shipquiz: couldn't write questions I'm confident about for this change, so no quiz this time.")
+		return 0
+	}
 	if timedOut(ctx, err) {
 		if hook {
 			fmt.Fprintln(os.Stderr, "shipquiz: timed out generating questions; allowing this push")
@@ -175,7 +241,7 @@ func readChoices(con console, hook bool, questions []quiz.Question) ([]quiz.Answ
 	answers, err := ui.CollectChoices(con.in, con.file, con.out, questions)
 	if err != nil {
 		if hook || errors.Is(err, io.EOF) {
-			fmt.Fprintln(os.Stderr, "shipquiz: could not read answers. Push blocked. Use SHIPQUIZ_SKIP=1 or --no-verify.")
+			fmt.Fprintln(os.Stderr, "shipquiz: couldn't read your answers, so the push is on hold. SHIPQUIZ_SKIP=1 or --no-verify pushes without the quiz.")
 			return nil, 1, false
 		}
 		return nil, fail(err), false
@@ -201,6 +267,21 @@ func missedQuestions(questions []quiz.Question, ev quiz.Evaluation) []quiz.Quest
 		}
 	}
 	return missed
+}
+
+// replaceQuestions swaps in follow-ups by id, keeping the quiz order.
+func replaceQuestions(questions, followUps []quiz.Question) []quiz.Question {
+	byID := make(map[string]quiz.Question, len(followUps))
+	for _, q := range followUps {
+		byID[q.ID] = q
+	}
+	out := append([]quiz.Question(nil), questions...)
+	for i := range out {
+		if q, ok := byID[out[i].ID]; ok {
+			out[i] = q
+		}
+	}
+	return out
 }
 
 func mergeAnswers(current, retried []quiz.Answer) []quiz.Answer {
