@@ -72,14 +72,13 @@ Global config is `~/.config/shipquiz/config.toml`. A repo may add `.shipquiz.tom
 
 ```toml
 provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-5"
 # base_url = "" # optional OpenAI-compatible host
 # The API key lives in the macOS Keychain, or a 0600 file on Linux.
 
 [quiz]
 min_questions = 1
 max_questions = 5
-passing_average = 1.5
 timeout_seconds = 60
 
 [hooks]
@@ -89,14 +88,14 @@ pre_push = true
 A repo file can override the model, skip paths, and question style:
 
 ```toml
-model = "claude-haiku-4-5"
+model = "claude-haiku-5-5"
 skip_paths = ["**/*_test.go", "docs/**", "*.md"]
 question_style = "default" # default | failure-modes | data-flow
 ```
 
 `question_style` is `default`, `failure-modes`, or `data-flow`. Default asks about what this diff changes. Failure-modes asks what this change can break. Data-flow asks you to follow one value this change moves.
 
-`shipquiz config set quiz.timeout_seconds 15` writes the global file. Keys you can set: `provider`, `model`, `base_url`, `question_style`, `quiz.min_questions`, `quiz.max_questions`, `quiz.passing_average`, `quiz.timeout_seconds`, `hooks.pre_push`.
+`shipquiz config set quiz.timeout_seconds 15` writes the global file. Keys you can set: `provider`, `model`, `base_url`, `question_style`, `quiz.min_questions`, `quiz.max_questions`, `quiz.timeout_seconds`, `hooks.pre_push`.
 
 ## Hook
 
@@ -167,7 +166,7 @@ The same file is in this repo at `skills/shipquiz/SKILL.md` and on the site at [
 
 ## Scoring
 
-Each terminal choice is 0 (incorrect) or 2 (correct). The terminal scores choices locally, so grading is immediate and deterministic. Every question must be correct to pass.
+Every question has to be right to pass. Answers are graded on your machine against the quiz's answer key, so grading is instant and the same every time. Results read as a tally, like "2 of 3", never a score.
 
 Questions have to be about what this diff changes. They do not ask about the rest of the application. Most quizzes have 1–3 questions; 4–5 are reserved for diffs with that many distinct changes. The hard cap is 5. Questions favor small scenarios ("say someone pushes a new branch — what happens now?") over recalling names from the diff. Each has one correct choice and two reasonable misreadings. If you pick a wrong one, ShipQuiz explains why it was tempting and what actually happens. Even a trivial change gets one question.
 

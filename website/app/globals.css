@@ -9,6 +9,8 @@
   --line: #d3ddd8;
   --card: #f7f6f1;
   --sky: #d7e5ef;
+  --add: #2f6b4a;
+  --del: #9a3b32;
 }
 
 @theme inline {
@@ -20,6 +22,8 @@
   --color-line: var(--line);
   --color-card: var(--card);
   --color-sky: var(--sky);
+  --color-add: var(--add);
+  --color-del: var(--del);
   --font-sans: var(--font-body), Georgia, serif;
   --font-serif: var(--font-display), Georgia, serif;
   --font-mono: var(--font-typewriter), "Courier New", monospace;

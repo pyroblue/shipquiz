@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 const art = [
   "/nautical/compass.png",
@@ -57,14 +57,19 @@ function placeMarks(root: HTMLElement, scrollY: number, placed: Mark[]) {
   });
 }
 
+/** The layout is random, so it's dealt once, on the client only. */
+let dealt: Mark[] | null = null;
+const noMarks: Mark[] = [];
+const subscribeNever = () => () => {};
+function clientMarks() {
+  dealt ??= deal();
+  return dealt;
+}
+
 /** Faded navy drawings scattered down the page, behind the type. */
 export function NauticalScatter() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [marks, setMarks] = useState<Mark[]>([]);
-
-  useEffect(() => {
-    setMarks(deal());
-  }, []);
+  const marks = useSyncExternalStore(subscribeNever, clientMarks, () => noMarks);
 
   useEffect(() => {
     const root = rootRef.current;

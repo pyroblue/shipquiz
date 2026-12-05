@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useInView, useReducedMotion, wait } from "@/lib/motion";
 
 type Line = {
   text: string;
@@ -10,22 +11,54 @@ type Line = {
   pause?: number;
 };
 
+/** A push with one miss: the review, a fresh question, then the pass. */
 const pushScript: Line[] = [
   { text: "$ git push", typed: true, pause: 500 },
-  { text: "", pause: 350 },
-  { text: "Small change  · 1 question", pause: 280 },
-  { text: "This change touches the session check and the request handler.", pause: 550 },
-  { text: "", pause: 180 },
-  { text: "Q1  Say a request arrives with an expired session. What happens now?", pause: 650 },
-  { text: "   1  The page renders, then redirects", pause: 120 },
-  { text: "   2  The handler returns 401 before the route runs", pause: 120 },
-  { text: "   3  The database query fails", pause: 300 },
-  { text: "   press 1, 2, or 3 · ? if you're not sure", pause: 350 },
-  { text: "   > 2", typed: true, pause: 500 },
+  { text: "", pause: 300 },
+  { text: "Small change  · 2 questions", pause: 250 },
+  { text: "Touches the session check in session.ts.", pause: 500 },
+  { text: "", pause: 150 },
+  { text: "Q1  A request arrives with an expired", pause: 120 },
+  { text: "    session. What happens now?", pause: 500 },
+  { text: "   1  The page renders, then redirects", pause: 110 },
+  { text: "   2  A 401, before the handler runs", pause: 110 },
+  { text: "   3  The database query fails", pause: 250 },
+  { text: "   press 1, 2, or 3 · ? if you're not sure", pause: 300 },
+  { text: "   > 1", typed: true, pause: 400 },
+  { text: "", pause: 150 },
+  { text: "Q2  A signed-in request comes in. Does", pause: 120 },
+  { text: "    anything change for it?", pause: 450 },
+  { text: "   1  No, the handler runs as before", pause: 110 },
+  { text: "   2  It's checked twice", pause: 110 },
+  { text: "   3  It skips the handler", pause: 250 },
+  { text: "   > 1", typed: true, pause: 500 },
   { text: "", pause: 200 },
-  { text: "⚓ PASS  cleared to ship! 🎉  1 of 1", pause: 350 },
-  { text: "You and this change are on the same page.", pause: 500 },
-  { text: "", pause: 180 },
+  { text: "Q1  ✗  A request arrives with an expired...", pause: 200 },
+  { text: "       you picked  1 · The page renders", pause: 180 },
+  { text: "       That's how it worked before. The new", pause: 80 },
+  { text: "       check runs first now.", pause: 250 },
+  { text: "       answer  2 · A 401, before the handler", pause: 250 },
+  { text: "Q2  ✓  got it", pause: 300 },
+  { text: "", pause: 120 },
+  { text: "1 of 2 · one to revisit", pause: 600 },
+  { text: "", pause: 120 },
+  { text: "What next?", pause: 120 },
+  { text: "   1  push anyway", pause: 90 },
+  { text: "   2  try fresh questions on what I missed", pause: 90 },
+  { text: "   3  start over with a new quiz", pause: 250 },
+  { text: "   > 2", typed: true, pause: 500 },
+  { text: "", pause: 150 },
+  { text: "A fresh question on what you missed.", pause: 120 },
+  { text: "Same ideas, new angles.", pause: 300 },
+  { text: "Q1  An API client calls with a session", pause: 120 },
+  { text: "    that ran out an hour ago. What comes back?", pause: 450 },
+  { text: "   1  A 401; the handler never runs", pause: 110 },
+  { text: "   2  The handler's normal response", pause: 110 },
+  { text: "   3  A redirect to sign in", pause: 250 },
+  { text: "   > 1", typed: true, pause: 500 },
+  { text: "", pause: 200 },
+  { text: "⚓ PASS  cleared to ship! 🎉  2 of 2", pause: 350 },
+  { text: "", pause: 150 },
   { text: "To github.com:acme/app.git", pause: 160 },
   { text: "   a1b2c3d..e4f5g6h  main -> main", pause: 2200 },
 ];
@@ -64,59 +97,28 @@ const typeMs = 28;
 /** How long the finished transcript stays before the loop starts over. */
 const holdMs = 5000;
 
-/** Commands and successful quiz lines use the accent. */
+/** Commands and passes use the accent; a miss uses the warm red. */
 function lineColor(line: string) {
   if (line.startsWith("$") || line.startsWith("⚓") || line.includes("✓")) return "text-stamp";
+  if (line.includes("✗")) return "text-del";
+  if (line.trimStart().startsWith("answer")) return "text-add";
   return undefined;
-}
-
-/** Wait, and remember the timer so it can be cleared. */
-function wait(ms: number, timers: number[]) {
-  return new Promise<void>((resolve) => {
-    timers.push(window.setTimeout(resolve, ms));
-  });
-}
-
-/** Whether the user asked for less motion. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => setReduced(media.matches);
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, []);
-
-  return reduced;
-}
-
-/** True while the element is far enough into the viewport to play. */
-function useInView(ref: RefObject<HTMLElement | null>) {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0.35 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [ref]);
-
-  return visible;
 }
 
 /** A looping terminal. `label` is the bar; `script` is what gets typed. */
 function TerminalPlay({ script, label }: { script: Line[]; label: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLPreElement>(null);
   const [played, setLines] = useState<string[] | null>(null);
   const reduced = useReducedMotion();
   const visible = useInView(rootRef);
   const lines = reduced ? script.map((line) => line.text) : (played ?? []);
+
+  // Keep the newest line in view, like a real terminal.
+  useEffect(() => {
+    const screen = screenRef.current;
+    if (screen) screen.scrollTop = screen.scrollHeight;
+  }, [lines]);
 
   useEffect(() => {
     if (reduced || !visible) return;
@@ -163,7 +165,12 @@ function TerminalPlay({ script, label }: { script: Line[]; label: string }) {
       <div className="bg-ink px-4 py-2 text-[11px] font-bold tracking-[0.07em] text-white uppercase">
         {label}
       </div>
-      <pre className="h-[28rem] overflow-hidden px-4 py-4 font-mono text-sm leading-relaxed">
+      <pre
+        ref={screenRef}
+        className={`h-[28rem] px-4 py-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap break-words sm:text-sm ${
+          reduced ? "overflow-y-auto" : "overflow-hidden"
+        }`}
+      >
         {lines.map((line, index) => (
           <div key={index} className={lineColor(line)}>
             {line.length > 0 ? line : "\u00a0"}
@@ -175,7 +182,7 @@ function TerminalPlay({ script, label }: { script: Line[]; label: string }) {
   );
 }
 
-/** A looping terminal: git push, one question, then the push finishes. */
+/** A looping terminal: git push, a miss, a fresh question, then the push finishes. */
 export function TerminalDemo() {
   return <TerminalPlay label="terminal" script={pushScript} />;
 }

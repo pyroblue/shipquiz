@@ -17,14 +17,13 @@ cp -R .claude/skills/shipquiz .agents/skills/`;
 
 /** Global config written by shipquiz setup. */
 export const globalConfig = `provider = "anthropic"
-model = "claude-sonnet-4-5"
+model = "claude-sonnet-5-5"
 # base_url = "" # optional OpenAI-compatible host
 # The API key lives in the macOS Keychain, or a 0600 file on Linux.
 
 [quiz]
 min_questions = 1
 max_questions = 5
-passing_average = 1.5
 timeout_seconds = 60
 
 [hooks]
@@ -32,7 +31,7 @@ pre_push = true
 `;
 
 /** Optional per-repo override committed next to the code. */
-export const repoConfig = `model = "claude-haiku-4-5"
+export const repoConfig = `model = "claude-haiku-5-5"
 skip_paths = ["**/*_test.go", "docs/**", "*.md"]
 question_style = "default" # default | failure-modes | data-flow
 `;
@@ -54,12 +53,15 @@ permissions:
 jobs:
   quiz:
     # Runs on a push to the pull request, on a reply from its author, and when
-    # the author ticks "lock it in" or "try fresh questions" in the quiz comment.
-    # Ticking an answer box on its own doesn't start a run.
+    # the author ticks "lock it in" (or, on older comments, "try fresh
+    # questions") in the quiz comment. Ticking an answer box on its own, or a
+    # comment from anyone else (a reviewer, a deploy bot), doesn't start a run.
     if: >-
       github.event_name == 'pull_request' ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && (
-        (github.event.action == 'created' && !contains(github.event.comment.body, '<!-- shipquiz')) ||
+        (github.event.action == 'created' &&
+          github.event.comment.user.login == github.event.issue.user.login &&
+          !contains(github.event.comment.body, '<!-- shipquiz')) ||
         (github.event.action == 'edited' &&
           github.event.comment.user.login == 'github-actions[bot]' &&
           github.event.sender.login == github.event.issue.user.login &&
@@ -97,7 +99,7 @@ jobs:
         env:
           SHIPQUIZ_LLM_API_KEY: \${{ secrets.SHIPQUIZ_LLM_API_KEY }}
           SHIPQUIZ_PROVIDER: \${{ secrets.SHIPQUIZ_PROVIDER || 'anthropic' }}
-          SHIPQUIZ_MODEL: \${{ secrets.SHIPQUIZ_MODEL || 'claude-sonnet-4-5' }}
+          SHIPQUIZ_MODEL: \${{ secrets.SHIPQUIZ_MODEL || 'claude-sonnet-5-5' }}
           SHIPQUIZ_BASE_URL: \${{ secrets.SHIPQUIZ_BASE_URL }}
           GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -123,4 +125,47 @@ export const commands: { command: string; detail: string }[] = [
   { command: "shipquiz github-action", detail: "Ask for the provider, model, and LLM API key, write the workflow, and show the secret to set." },
   { command: "shipquiz github-action --print", detail: "Print the workflow without asking." },
   { command: "shipquiz update", detail: "Replace this binary with the latest GitHub release." },
+];
+
+/** The commands worth knowing on day one. The docs list them all. */
+export const homeCommands = [
+  "shipquiz setup",
+  "shipquiz install",
+  "shipquiz quiz",
+  "shipquiz github-action",
+  "shipquiz update",
+];
+
+/** Short answers to what people ask before installing. */
+export const faq: { question: string; answer: string }[] = [
+  {
+    question: "What does it cost?",
+    answer:
+      "ShipQuiz is free. A quiz is a few small calls to your own model provider, on your own key, usually a few cents or less.",
+  },
+  {
+    question: "How long does a push wait?",
+    answer:
+      "Questions usually show up in 10 to 20 seconds. A change you've passed isn't asked about again.",
+  },
+  {
+    question: "What gets sent where?",
+    answer:
+      "The diff goes to the model provider you chose, with your key. There's no ShipQuiz server, so nothing goes to us.",
+  },
+  {
+    question: "Can I skip it?",
+    answer:
+      "Yes. SHIPQUIZ_SKIP=1 git push or git push --no-verify skips one push, and after a miss you can push anyway. It's a seatbelt, not a lock.",
+  },
+  {
+    question: "What if a question is wrong?",
+    answer:
+      "Before you see a quiz, a second pass answers every question without the answer key and drops any it disagrees with. If none hold up, there's no quiz that time.",
+  },
+  {
+    question: "I push from my editor or an agent.",
+    answer:
+      "With no terminal to ask in, the hook holds the push and says how to take the quiz. Run shipquiz quiz once, or let your agent ask you, then push again.",
+  },
 ];

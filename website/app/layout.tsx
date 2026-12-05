@@ -25,7 +25,7 @@ const typewriter = Special_Elite({
 });
 
 const description =
-  "You're the captain. ShipQuiz asks a few questions about your change. It can block git push, fail a CI check, or run on its own as a skill. You might not have written the code. You still have to understand the architecture. Your model, your key. The diff never goes to a ShipQuiz server.";
+  "You're the captain. ShipQuiz asks a few friendly questions about what your change does before it ships: on git push, on the pull request, or in your agent's chat. You might not have written every line. You should still know what it does. Your key, your model; the diff goes only to your model provider.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shipquiz.com"),
