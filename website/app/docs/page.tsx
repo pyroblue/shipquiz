@@ -50,7 +50,7 @@ export default function DocsPage() {
           <p className="mt-4 max-w-2xl leading-relaxed text-muted">
             Use a pre-push hook, a GitHub Action, or an agent skill. All three
             run the same command-line tool, which calls your model provider.
-            shipquiz does not store API keys or diffs.
+            ShipQuiz does not store API keys or diffs.
           </p>
         </header>
 
@@ -68,7 +68,7 @@ export default function DocsPage() {
             <li>If a config already exists, setup asks before replacing it.</li>
             <li>Pick anthropic, openai, gemini, or xai. Gemini and xAI use the OpenAI API.</li>
             <li>The API key is read from the terminal and stored in the macOS Keychain, or in a file only you can read on Linux.</li>
-            <li>shipquiz lists that provider’s models and lets you pick one. The default is a fast model for that provider.</li>
+            <li>ShipQuiz lists that provider’s models and lets you pick one. The default is a fast model for that provider.</li>
             <li>You can send a one-token test to check that the key and model work.</li>
             <li>Inside a git repo, setup offers to install the pre-push hook.</li>
           </ol>
@@ -129,7 +129,7 @@ export default function DocsPage() {
           <h2 className="font-serif text-3xl">Hook</h2>
           <p className="leading-relaxed text-muted">
             The hook is a short shell script. It runs the CLI with the commits git was about to push.
-            If you already had a pre-push hook, shipquiz moves it to <code className="font-mono text-ink">pre-push.previous</code> and runs it after you pass.
+            If you already had a pre-push hook, ShipQuiz moves it to <code className="font-mono text-ink">pre-push.previous</code> and runs it after you pass.
             <code className="font-mono text-ink"> shipquiz uninstall</code> puts the old hook back.
           </p>
           <ul className="list-disc space-y-2 pl-5 leading-relaxed text-muted">
@@ -145,7 +145,7 @@ export default function DocsPage() {
           </ul>
           <p className="leading-relaxed text-muted">
             You answer in the terminal by pressing 1, 2, or 3. Press <code className="font-mono text-ink">?</code> if
-            you&apos;re not sure; it counts as a miss. Answers are held until the end, then shipquiz walks through anything
+            you&apos;re not sure; it counts as a miss. Answers are held until the end, then ShipQuiz walks through anything
             you missed: why your pick was tempting, the right answer, and what the change does.
           </p>
         </section>

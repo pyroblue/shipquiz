@@ -25,24 +25,24 @@ const typewriter = Special_Elite({
 });
 
 const description =
-  "You're the captain. shipquiz asks a few questions about your change. It can block git push, fail a CI check, or run on its own as a skill. You might not have written the code. You still have to understand the architecture. Your model, your key. The diff never goes to a shipquiz server.";
+  "You're the captain. ShipQuiz asks a few questions about your change. It can block git push, fail a CI check, or run on its own as a skill. You might not have written the code. You still have to understand the architecture. Your model, your key. The diff never goes to a ShipQuiz server.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://shipquiz.com"),
   title: {
-    default: "shipquiz — ship only what you can explain",
-    template: "%s · shipquiz",
+    default: "ShipQuiz — ship only what you can explain",
+    template: "%s · ShipQuiz",
   },
   description,
   openGraph: {
-    siteName: "shipquiz",
+    siteName: "ShipQuiz",
     type: "website",
     images: [
       {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "shipquiz across the hull of a ship. Ship only what you can explain.",
+        alt: "ShipQuiz across the hull of a ship. Ship only what you can explain.",
       },
     ],
   },

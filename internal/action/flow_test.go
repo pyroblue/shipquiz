@@ -319,7 +319,7 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 	f.open()
 
 	first := f.gh.quizComment(t).Body
-	mustContain(t, first, "## ⚓ shipquiz", "**Small change** · 2 questions", "- [ ] "+submitLabel, "Reply with your picks in order")
+	mustContain(t, first, "## "+headingQuiz, "**Small change** · 2 questions", "- [ ] "+submitLabel, "Reply with your picks in order")
 	if strings.Contains(first, "A slow provider shouldn't block you.") || strings.Contains(first, "correct_choice") {
 		t.Fatalf("the comment shows the answer key:\n%s", first)
 	}
@@ -335,7 +335,7 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 
 	f.edit("author", tick(t, ticked, wrongAuthor, submitLabel))
 	missed := f.gh.quizComment(t).Body
-	mustContain(t, missed, "not quite yet", "**1 of 2 · one to revisit**", "[See what you missed](https://github.test/", "- [ ] "+retryLabel)
+	mustContain(t, missed, headingMissed, "**1 of 2 · one to revisit**", "[See what you missed](https://github.test/", "- [ ] "+retryLabel)
 	if strings.Contains(missed, "The Action ignores replies") {
 		t.Fatalf("explanations belong on the check page, not the thread:\n%s", missed)
 	}
@@ -348,14 +348,14 @@ func TestTickThroughAMissAFreshQuestionAndAPass(t *testing.T) {
 
 	f.edit("author", tick(t, missed, retryLabel))
 	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "**Fresh questions on what you missed** · 1 question", "### Q2", rightFresh)
+	mustContain(t, fresh, "## "+headingFollowUp, "**On what you missed** · 1 question", "### Q2", rightFresh)
 	if strings.Contains(fresh, rightTimeout) {
 		t.Fatalf("asked a question that was already right:\n%s", fresh)
 	}
 
 	f.edit("author", tick(t, fresh, rightFresh, submitLabel))
 	passed := f.gh.quizComment(t).Body
-	mustContain(t, passed, "cleared to ship", "**2 of 2**", "[Details on the check]")
+	mustContain(t, passed, headingPassed, "**2 of 2**", "[Details on the check]")
 	if c := f.gh.latestCheck(); c.Conclusion != "success" || c.Title != "Cleared to ship" {
 		t.Fatalf("check = %#v", c)
 	}
@@ -376,7 +376,7 @@ func TestTwoPicksGetANoteAndKeepTheTicks(t *testing.T) {
 	// The same round is still answerable once it's fixed.
 	fixed := strings.Replace(got, "- [x] "+wrongAuthor, "- [ ] "+wrongAuthor, 1)
 	f.edit("author", tick(t, fixed, submitLabel))
-	mustContain(t, f.gh.quizComment(t).Body, "cleared to ship")
+	mustContain(t, f.gh.quizComment(t).Body, headingPassed)
 }
 
 func TestAnOldCopyOfTheQuizCantBeReplayed(t *testing.T) {
@@ -384,12 +384,12 @@ func TestAnOldCopyOfTheQuizCantBeReplayed(t *testing.T) {
 	f.open()
 	first := f.gh.quizComment(t).Body
 	f.edit("author", tick(t, first, rightTimeout, wrongAuthor, submitLabel))
-	mustContain(t, f.gh.quizComment(t).Body, "not quite yet")
+	mustContain(t, f.gh.quizComment(t).Body, headingMissed)
 
 	// Paste the first round back from the edit history, now knowing the answers.
 	f.edit("author", tick(t, first, rightTimeout, rightAuthor, submitLabel))
 	got := f.gh.quizComment(t).Body
-	if strings.Contains(got, "cleared to ship") {
+	if strings.Contains(got, headingPassed) {
 		t.Fatal("a replayed quiz passed")
 	}
 	mustContain(t, got, "- [ ] "+submitLabel) // a fresh quiz, nothing ticked
@@ -405,7 +405,7 @@ func TestAHandEditedMarkerIsReplaced(t *testing.T) {
 	blob, _ := markerBlob(first)
 	tampered := strings.Replace(first, blob, blob[:len(blob)-4]+"AAAA", 1)
 	f.edit("author", tick(t, tampered, rightTimeout, rightAuthor, submitLabel))
-	if strings.Contains(f.gh.quizComment(t).Body, "cleared to ship") {
+	if strings.Contains(f.gh.quizComment(t).Body, headingPassed) {
 		t.Fatal("a tampered quiz passed")
 	}
 }
@@ -439,14 +439,14 @@ func TestForkAuthorsCanReplyWithNumbersAndRetry(t *testing.T) {
 	}
 
 	f.reply("author", fmt.Sprintf("%d, %d", pick(first, rightTimeout), pick(first, wrongAuthor)))
-	mustContain(t, f.gh.quizComment(t).Body, "not quite yet")
+	mustContain(t, f.gh.quizComment(t).Body, headingMissed)
 
 	f.reply("author", "retry")
 	fresh := f.gh.quizComment(t).Body
-	mustContain(t, fresh, "Fresh questions on what you missed")
+	mustContain(t, fresh, "## "+headingFollowUp)
 
 	f.reply("author", strconv.Itoa(pick(fresh, rightFresh)))
-	mustContain(t, f.gh.quizComment(t).Body, "cleared to ship")
+	mustContain(t, f.gh.quizComment(t).Body, headingPassed)
 }
 
 func TestANewPushReplacesTheQuizInPlace(t *testing.T) {

@@ -6,9 +6,9 @@ description: >
   for a ship quiz, pre-push hook, architecture quiz, or shipquiz.
 ---
 
-# shipquiz
+# ShipQuiz
 
-shipquiz asks questions about what the current diff changes and blocks `git push` until the answers pass. The CLI calls the user's own model provider. Do not send the diff or the API key anywhere else. Do not invent a quiz yourself when the CLI is available.
+ShipQuiz asks questions about what the current diff changes and blocks `git push` until the answers pass. The CLI calls the user's own model provider. Do not send the diff or the API key anywhere else. Do not invent a quiz yourself when the CLI is available.
 
 ## Before a change ships
 

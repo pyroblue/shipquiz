@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Footer. Keys and diffs never land on shipquiz servers. */
+/** Footer. Keys and diffs never land on ShipQuiz servers. */
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t-2 border-mark text-ink">

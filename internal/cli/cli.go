@@ -54,9 +54,9 @@ func Run(args []string) int {
 }
 
 func usage(out *os.File) {
-	fmt.Fprintf(out, `shipquiz %s
+	fmt.Fprintf(out, `ShipQuiz %s
 
-Quiz yourself on the architecture of a change before it ships.
+A few questions about what your change does, before it ships.
 
   shipquiz setup                 Choose a provider, key, and model
   shipquiz install               Install the pre-push hook in this repo
@@ -72,8 +72,8 @@ Quiz yourself on the architecture of a change before it ships.
   shipquiz update                Replace this binary with the latest release
 
 The hook calls shipquiz hook-run. GitHub Actions calls shipquiz action-run.
-Keys stay in the macOS Keychain or a mode-0600 file. Diffs are not uploaded
-to shipquiz.
+Keys stay in the macOS Keychain or a mode-0600 file. Diffs go only to your
+model provider, never to a ShipQuiz server.
 
 Skip one push:  SHIPQUIZ_SKIP=1 git push
                 git push --no-verify

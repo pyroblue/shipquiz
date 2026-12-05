@@ -51,6 +51,25 @@ const (
 	retryLabel  = "**Try fresh questions on what I missed**"
 )
 
+// Comment headings, one per state. The comment moves between them, so they
+// share the name and the casing.
+const (
+	headingQuiz     = "🚢 ShipQuiz · Quick Check 📋"
+	headingFollowUp = "🚢 ShipQuiz · Fresh Questions 🔄"
+	headingMissed   = "🚢 ShipQuiz · Not Quite Yet 🙅‍♂️"
+	headingPassed   = "🚢 ShipQuiz · Cleared to Ship 🫡 ✅"
+	headingNoQuiz   = "🚢 ShipQuiz · No Quiz This Time 🌊"
+	headingNothing  = "🚢 ShipQuiz · Nothing to Quiz 🏝️"
+)
+
+// What happens after the author ticks a box. A run takes about 10 to 30
+// seconds to start and finish, and GitHub doesn't always show an edited
+// comment without a refresh.
+const (
+	lockInWait = "⏳ After you lock it in, give it about 30 seconds. This comment will update with your result. If it hasn't changed, refresh the page."
+	retryWait  = "⏳ After you tick it, give it about 30 seconds for fresh questions to show up here. If nothing has changed, refresh the page."
+)
+
 // asking returns the questions on screen this round, in quiz order.
 func (m Marker) asking() []quiz.Question {
 	want := make(map[string]bool, len(m.Asking))
@@ -87,9 +106,13 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	var b strings.Builder
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	b.WriteString("## ⚓ shipquiz\n\n")
 	if m.FollowUp {
-		fmt.Fprintf(&b, "**Fresh questions on what you missed** · %s\n\nSame ideas, new angles.\n\n", quiz.CountLabel(len(asking)))
+		b.WriteString("## " + headingFollowUp + "\n\n")
+	} else {
+		b.WriteString("## " + headingQuiz + "\n\n")
+	}
+	if m.FollowUp {
+		fmt.Fprintf(&b, "**On what you missed** · %s\n\nSame ideas, new angles.\n\n", quiz.CountLabel(len(asking)))
 	} else {
 		fmt.Fprintf(&b, "**%s** · %s\n\n", quiz.SizeLabel(m.Quiz.Size), quiz.CountLabel(len(asking)))
 		if summary := clean(m.Quiz.Summary); summary != "" {
@@ -99,7 +122,7 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	if note != "" {
 		fmt.Fprintf(&b, "> **Almost.** %s\n\n", note)
 	}
-	b.WriteString("Tick one answer for each question, then tick the last box. Results show up here about 30 seconds later.\n\n")
+	b.WriteString("Tick one answer for each question, then tick the last box.\n\n")
 	for i, q := range asking {
 		fmt.Fprintf(&b, "### %s\n\n%s\n\n", questionHeading(q.ID, i+1), clean(q.Question))
 		for j, choice := range q.Choices {
@@ -112,6 +135,7 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "---\n\n- [ ] %s <!-- sq:submit -->\n\n", submitLabel)
+	b.WriteString(lockInWait + "\n\n")
 	b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks in order instead, like `2, 1`.</sub>\n")
 	return b.String()
 }
@@ -122,12 +146,13 @@ func renderMissed(blob string, m Marker, ev quiz.Evaluation, note string) string
 	var b strings.Builder
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	b.WriteString("## ⚓ shipquiz · not quite yet\n\n")
-	fmt.Fprintf(&b, "**%s**. %s on the shipquiz check, then try fresh questions here.\n\n", ev.Tally(), checkLink(m, "See what you missed"))
+	b.WriteString("## " + headingMissed + "\n\n")
+	fmt.Fprintf(&b, "**%s**. %s on the `shipquiz` check, then try fresh questions here.\n\n", ev.Tally(), checkLink(m, "See what you missed"))
 	if note != "" {
 		fmt.Fprintf(&b, "> %s\n\n", note)
 	}
 	fmt.Fprintf(&b, "- [ ] %s <!-- sq:retry -->\n\n", retryLabel)
+	b.WriteString(retryWait + "\n\n")
 	b.WriteString("<sub>Can't tick the box? Reply `retry`.</sub>\n")
 	return b.String()
 }
@@ -136,17 +161,17 @@ func renderPassed(blob string, m Marker, ev quiz.Evaluation) string {
 	var b strings.Builder
 	b.WriteString(commentTag)
 	fmt.Fprintf(&b, "%s%s -->\n\n", markerPrefix, blob)
-	b.WriteString("## ⚓ shipquiz · cleared to ship\n\n")
+	b.WriteString("## " + headingPassed + "\n\n")
 	fmt.Fprintf(&b, "**%s** · %s %s.\n", ev.Tally(), ev.Feedback, checkLink(m, "Details on the check"))
 	return b.String()
 }
 
 func renderNothingToQuiz() string {
-	return commentTag + "## ⚓ shipquiz\n\nNothing to quiz here. This change is empty or only touches skipped paths.\n"
+	return commentTag + "## " + headingNothing + "\n\nThis change is empty or only touches skipped paths.\n"
 }
 
 func renderNoQuiz() string {
-	return commentTag + "## ⚓ shipquiz\n\nNo quiz this time. I couldn't write questions I was confident about for this change, so it's clear to merge.\n"
+	return commentTag + "## " + headingNoQuiz + "\n\nI couldn't write questions I was confident about for this change, so it's clear to merge.\n"
 }
 
 func checkLink(m Marker, text string) string {
@@ -269,8 +294,10 @@ func parseNumberReply(reply string, questions []quiz.Question) (map[string][]int
 	return picks, true
 }
 
+// isRetryReply accepts "retry" or "try again", with light punctuation.
 func isRetryReply(reply string) bool {
-	return strings.EqualFold(strings.Trim(strings.TrimSpace(reply), "`.!"), "retry")
+	word := strings.Trim(strings.TrimSpace(reply), "`.!")
+	return strings.EqualFold(word, "retry") || strings.EqualFold(word, "try again")
 }
 
 // mergeAnswers replaces earlier answers by id and keeps the rest.

@@ -185,7 +185,7 @@ func (s *session) postQuiz(base, head string) int {
 	generated, err := quiz.Generate(genCtx, s.client, s.cfg.Model, diff, s.cfg.QuestionStyle, s.cfg.Quiz.MinQuestions, s.cfg.Quiz.MaxQuestions)
 	if errors.Is(err, quiz.ErrNoConfidentQuiz) {
 		// Not the author's fault. Don't block the merge on a quiz we don't trust.
-		if _, err := s.gh.CreateCheck(s.ctx, head, Check{Conclusion: "neutral", Title: "No quiz this time", Summary: "shipquiz couldn't write questions it was confident about for this change."}); err != nil {
+		if _, err := s.gh.CreateCheck(s.ctx, head, Check{Conclusion: "neutral", Title: "No quiz this time", Summary: "ShipQuiz couldn't write questions it was confident about for this change."}); err != nil {
 			fmt.Fprintf(os.Stderr, "shipquiz: check: %v\n", err)
 			return 1
 		}

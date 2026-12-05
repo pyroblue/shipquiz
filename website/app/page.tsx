@@ -32,11 +32,11 @@ export default function HomePage() {
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed">
-            shipquiz asks a few questions about your change. It can block{" "}
+            ShipQuiz asks a few questions about your change. It can block{" "}
             <code className="font-mono text-stamp">git push</code>, fail a CI
             check, or run on its own as a skill. You might not have written the
             code. You still have to understand the architecture. You use your
-            own API key and model. The diff never goes to a shipquiz server.
+            own API key and model. The diff never goes to a ShipQuiz server.
           </p>
         </div>
         <QuizStack />
@@ -48,7 +48,7 @@ export default function HomePage() {
             <h2 className="font-serif text-3xl">Install</h2>
             <p className="mt-4 leading-relaxed text-muted">
               Paste the install command on a Mac or Linux machine. It downloads
-              shipquiz and adds it to your shell. Setup then asks for your API
+              ShipQuiz and adds it to your shell. Setup then asks for your API
               key, a model, and whether to quiz this repo before a push.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
@@ -105,11 +105,11 @@ export default function HomePage() {
               <span className="text-stamp">
                 <SkillIcon />
               </span>
-              shipquiz skill
+              ShipQuiz skill
             </p>
             <h2 className="mt-1 font-serif text-3xl">In the editor</h2>
             <p className="mt-3 leading-relaxed">
-              The skill tells your agent to run shipquiz when a change is about
+              The skill tells your agent to run ShipQuiz when a change is about
               to ship. You can also ask for it by name. It never sees your API
               key, and it does not grade the diff itself.
             </p>
