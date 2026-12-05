@@ -159,8 +159,10 @@ func TestAMissAsksTheMissedQuestionAgain(t *testing.T) {
 		"- [ ] E <!-- sq:q2:2 -->",
 		"- [ ] "+submitLabel,
 	)
-	if strings.Contains(body, "First?") || strings.Contains(body, "- [x]") || strings.Contains(body, headingQuiz) {
-		t.Fatalf("should ask only the missed question, unticked:\n%s", body)
+	// The one already right is shown as done: its answer, no boxes.
+	mustContain(t, body, "### Q1 ✅\n\nFirst?\n\n✅ A\n\n### Q2\n")
+	if strings.Contains(body, "<!-- sq:q1:") || strings.Contains(body, "- [x]") || strings.Contains(body, headingQuiz) {
+		t.Fatalf("only the missed question should have boxes, unticked:\n%s", body)
 	}
 }
 

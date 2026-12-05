@@ -120,7 +120,7 @@ On a pull request, the Action posts the quiz as a comment and opens a check name
 The pull request author ticks one answer per question, then ticks **Final answer, lock it in, I'm ready to ship!** About 30 seconds later the same comment shows the result:
 
 - **Cleared to ship.** The check passes.
-- **Not quite yet.** The comment shows how many are left to revisit, then asks the missed questions again with the boxes cleared. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Lock in again to pass. The check stays `action_required` until they pass. A miss doesn't fail the job.
+- **Not quite yet.** The comment shows how many are left to revisit, then asks the missed questions again with the boxes cleared. The ones already right show ✅ and their answer. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Lock in again to pass. The check stays `action_required` until they pass. A miss doesn't fail the job.
 
 If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
 

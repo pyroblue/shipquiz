@@ -344,8 +344,9 @@ func TestTickThroughAMissAndAPass(t *testing.T) {
 	f.edit("author", tick(t, ticked, wrongAuthor, submitLabel))
 	missed := f.gh.quizComment(t).Body
 	mustContain(t, missed, headingMissed, "**1 of 2 · one to revisit**", "[See what you missed](https://github.test/", "### Q2", "- [ ] "+wrongAuthor, "- [ ] "+submitLabel)
-	if strings.Contains(missed, rightTimeout) || strings.Contains(missed, "- [x]") {
-		t.Fatalf("should ask only the missed question, unticked:\n%s", missed)
+	mustContain(t, missed, "### Q1 ✅", "✅ "+rightTimeout)
+	if strings.Contains(missed, "<!-- sq:q1:") || strings.Contains(missed, "- [x]") {
+		t.Fatalf("only the missed question should have boxes, unticked:\n%s", missed)
 	}
 	if strings.Contains(missed, "The Action ignores replies") {
 		t.Fatalf("explanations belong on the check page, not the thread:\n%s", missed)
@@ -451,7 +452,7 @@ func TestForkAuthorsCanReplyWithNumbers(t *testing.T) {
 	mustContain(t, f.gh.quizComment(t).Body, headingMissed)
 
 	missed := f.gh.quizComment(t).Body
-	mustContain(t, missed, "### Q2", "Reply with your picks in order")
+	mustContain(t, missed, "### Q2", "Reply with your picks for the open questions")
 	f.reply("author", strconv.Itoa(pick(missed, rightAuthor)))
 	mustContain(t, f.gh.quizComment(t).Body, headingPassed)
 }
@@ -491,7 +492,7 @@ func TestAnOlderMissedCommentAsksTheMissedQuestionAgain(t *testing.T) {
 	f.edit("author", body)
 	again := f.gh.quizComment(t).Body
 	mustContain(t, again, "## "+headingMissed, "### Q2", "- [ ] "+rightAuthor, "- [ ] "+submitLabel)
-	if strings.Contains(again, rightTimeout) {
+	if strings.Contains(again, "<!-- sq:q1:") {
 		t.Fatalf("asked a question that was already right:\n%s", again)
 	}
 }

@@ -131,8 +131,27 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	if note != "" {
 		fmt.Fprintf(&b, "> **Almost.** %s\n\n", note)
 	}
-	b.WriteString("Tick one answer for each question, then tick the last box.\n\n")
-	for i, q := range asking {
+	shown := asking
+	if m.Missed {
+		// The whole quiz, in order: the ones already right are done, with
+		// their answer and no boxes, so only the misses are left to tick.
+		shown = m.Quiz.Questions
+		b.WriteString("Tick one answer for each open question, then tick the last box.\n\n")
+	} else {
+		b.WriteString("Tick one answer for each question, then tick the last box.\n\n")
+	}
+	open := make(map[string]bool, len(asking))
+	for _, q := range asking {
+		open[q.ID] = true
+	}
+	for i, q := range shown {
+		if !open[q.ID] {
+			fmt.Fprintf(&b, "### %s ✅\n\n%s\n\n", questionHeading(q.ID, i+1), clean(q.Question))
+			if q.CorrectChoice >= 1 && q.CorrectChoice <= len(q.Choices) {
+				fmt.Fprintf(&b, "✅ %s\n\n", clean(q.Choices[q.CorrectChoice-1]))
+			}
+			continue
+		}
 		fmt.Fprintf(&b, "### %s\n\n%s\n\n", questionHeading(q.ID, i+1), clean(q.Question))
 		for j, choice := range q.Choices {
 			box := " "
@@ -145,7 +164,11 @@ func renderAsking(blob string, m Marker, picks map[string][]int, note string) st
 	}
 	fmt.Fprintf(&b, "---\n\n- [ ] %s <!-- sq:submit -->\n\n", submitLabel)
 	b.WriteString(lockInWait + "\n\n")
-	b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks in order instead, like `2, 1`.</sub>\n")
+	if m.Missed {
+		b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks for the open questions, in order, like `2`.</sub>\n")
+	} else {
+		b.WriteString("<sub>Can't tick the boxes? That happens on pull requests from forks. Reply with your picks in order instead, like `2, 1`.</sub>\n")
+	}
 	return b.String()
 }
 
