@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useInView, useReducedMotion, wait } from "@/lib/motion";
 
 type Stage = "quiz" | "missed" | "passed";
@@ -49,6 +49,57 @@ const headings: Record<Stage, string> = {
   passed: "🚢 ShipQuiz · Cleared to Ship 🫡 ✅",
 };
 
+/** Ocean blues and blue-greens for the splash. */
+const splashColors = ["#13506e", "#1d6f99", "#2a9d8f", "#3fb6c6", "#7fd1d9", "#b8e6ea"];
+
+/** Fixed drops, so every replay splashes the same way. */
+const drops = (() => {
+  let seed = 7;
+  const next = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: 80 }, (_, i) => {
+    const size = 6 + next() * 12;
+    return {
+      left: `${50 + (next() - 0.5) * 80}%`,
+      width: size,
+      height: size * (1.1 + next() * 0.5),
+      color: splashColors[i % splashColors.length],
+      dx: `${(next() - 0.5) * 320}px`,
+      h: `${260 + next() * 300}px`,
+      dur: `${1.5 + next() * 0.8}s`,
+      delay: `${next() * 0.45}s`,
+    };
+  });
+})();
+
+/** A burst of water drops from the bottom of the comment. */
+function Splash() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {drops.map((drop, i) => (
+        <span
+          key={i}
+          className="splash-drop"
+          style={
+            {
+              left: drop.left,
+              width: drop.width,
+              height: drop.height,
+              background: drop.color,
+              "--dx": drop.dx,
+              "--h": drop.h,
+              "--dur": drop.dur,
+              "--delay": drop.delay,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 /** A GitHub-style task list box. */
 function Box({ checked }: { checked: boolean }) {
   return (
@@ -80,13 +131,12 @@ function Comment({ frame }: { frame: Frame }) {
   const { stage } = frame;
   if (stage === "passed") {
     return (
-      <>
-        <h3 className="font-bold">{headings.passed}</h3>
-        <p className="mt-3">
-          <strong>2 of 2</strong> · You and this change are on the same page.{" "}
-          <span className="text-stamp underline">Details on the check</span>.
+      <div className="flex h-full flex-col items-center justify-center pb-16 text-center">
+        <h3 className="text-xl font-bold">{headings.passed}</h3>
+        <p className="mt-2">
+          <strong>2 of 2</strong> · Cleared to ship.
         </p>
-      </>
+      </div>
     );
   }
   return (
@@ -94,13 +144,11 @@ function Comment({ frame }: { frame: Frame }) {
       <h3 className="font-bold">{headings[stage]}</h3>
       {stage === "quiz" ? (
         <p className="mt-3">
-          <strong>Small change</strong> · 2 questions
+          2 questions about this change. Tick an answer for each.
         </p>
       ) : (
         <p className="mt-3">
-          <strong>1 of 2 · one to revisit</strong>. Here&apos;s the one you missed. Have another go.{" "}
-          <span className="text-stamp underline">See what you missed</span> on the check if you&apos;d like the
-          explanation first.
+          <strong>1 of 2</strong> · Have another go at Q1.
         </p>
       )}
       {questions.map((q, index) => {
@@ -126,7 +174,6 @@ function Comment({ frame }: { frame: Frame }) {
       })}
       <div className="mt-4 border-t border-line pt-3">
         <Choice text="Final answer, lock it in, I'm ready to ship!" checked={frame.submit} />
-        <p className="mt-2 text-xs text-muted">⏳ After you lock it in, give it about 30 seconds.</p>
       </div>
     </>
   );
@@ -187,7 +234,7 @@ export function PRDemo() {
       <div className="bg-ink px-4 py-2 text-[11px] font-bold tracking-[0.07em] text-white uppercase">
         pull request · conversation
       </div>
-      <div className="h-[36rem] overflow-hidden sm:h-[34rem]">
+      <div className="relative h-[36rem] overflow-hidden sm:h-[34rem]">
         <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-muted">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-paper">
             ⚙
@@ -195,9 +242,14 @@ export function PRDemo() {
           <span className="font-bold text-ink">github-actions</span> bot
           {frame.stage === "quiz" ? " commented" : " edited"}
         </div>
-        <div className="px-4 py-3 text-sm leading-relaxed text-ink">
+        <div
+          className={`px-4 py-3 text-sm leading-relaxed text-ink ${
+            frame.stage === "passed" ? "relative z-10 h-[calc(100%-2.6rem)]" : ""
+          }`}
+        >
           <Comment frame={frame} />
         </div>
+        {frame.stage === "passed" && !reduced ? <Splash /> : null}
       </div>
       <CheckRow frame={frame} />
     </div>
