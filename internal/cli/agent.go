@@ -26,8 +26,11 @@ import (
 
 // agentQuiz is what `shipquiz quiz --json` prints.
 type agentQuiz struct {
-	Status       string          `json:"status"`
-	Message      string          `json:"message,omitempty"`
+	Status  string `json:"status"`
+	Message string `json:"message,omitempty"`
+	// Title says what's being asked and why, so the developer knows these
+	// questions come from ShipQuiz and not from the agent.
+	Title        string          `json:"title,omitempty"`
 	Size         string          `json:"size,omitempty"`
 	Summary      string          `json:"summary,omitempty"`
 	Round        string          `json:"round,omitempty"`
@@ -41,9 +44,16 @@ type agentQuestion struct {
 	ID       string   `json:"id"`
 	Question string   `json:"question"`
 	Choices  []string `json:"choices"`
+	// Header and Prompt are ready to drop into a multiple-choice tool. Header
+	// fits a 12-character chip; Prompt names ShipQuiz on every question,
+	// since a dialog may show one question at a time.
+	Header string `json:"header"`
+	Prompt string `json:"prompt"`
 }
 
-const agentInstructions = "Show the developer each question with its three numbered choices, exactly as written. " +
+const agentInstructions = "Tell the developer these are ShipQuiz questions: show the title first. " +
+	"Then ask each question with its three numbered choices, exactly as written. " +
+	"In a multiple-choice tool, use each question's header and prompt as given, and the choices as the options. " +
 	"Ask them to pick 1, 2, or 3 for each, or ? if they're not sure. " +
 	"Don't answer for them, hint, or read the code to work it out. " +
 	"Then run `shipquiz answer` with their picks in question order, like `shipquiz answer 2,1`."
@@ -133,8 +143,13 @@ func agentQuestions(generated quiz.Generated, questions []quiz.Question, round s
 	if round == "quiz" {
 		q.Size = quiz.SizeLabel(generated.Size)
 		q.Summary = generated.Summary
+		q.Title = "🚢 Answer these ShipQuiz questions before this change ships."
+		if len(questions) == 1 {
+			q.Title = "🚢 Answer this ShipQuiz question before this change ships."
+		}
 	} else {
 		q.Message = "Fresh questions on what was missed. Earlier right answers still count."
+		q.Title = "🚢 ShipQuiz: another go at what you missed."
 	}
 	for i, question := range questions {
 		q.Questions = append(q.Questions, agentQuestion{
@@ -142,9 +157,24 @@ func agentQuestions(generated quiz.Generated, questions []quiz.Question, round s
 			ID:       question.ID,
 			Question: question.Question,
 			Choices:  question.Choices,
+			Header:   fmt.Sprintf("ShipQuiz %d/%d", i+1, len(questions)),
+			Prompt:   agentPrompt(q.Title, question.Question, i+1, len(questions)),
 		})
 	}
 	return q
+}
+
+// agentPrompt is the question as a dialog shows it. The first one carries the
+// title; the rest still say ShipQuiz, in case they're shown on their own.
+func agentPrompt(title, question string, n, total int) string {
+	place := fmt.Sprintf("Q%d of %d: ", n, total)
+	if total == 1 {
+		place = ""
+	}
+	if n == 1 {
+		return title + " " + place + question
+	}
+	return "🚢 ShipQuiz " + place + question
 }
 
 // examplePicks shows the answer format with placeholders, never real answers.

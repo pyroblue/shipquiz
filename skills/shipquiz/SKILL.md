@@ -17,9 +17,9 @@ The quiz is for the developer, not for you. Never answer it, hint at answers, or
 1. Check that `shipquiz` is on `PATH` (`shipquiz version`). If it isn't, stop and give the user the install commands below.
 2. Run `shipquiz quiz --json` in the repository. Your shell has no terminal, so the plain `shipquiz quiz` can't ask questions there.
 3. Read `status` in the JSON:
-   - `asking`: ask the developer every question, with its choices exactly as written. Show `summary` (if any) first. Then:
-     - If you have a tool for asking the user multiple-choice questions (in Claude Code, `AskUserQuestion`), use it so they can click. Make one question per quiz question, at most 4 per call; use a second call for a fifth. Set the header to `Q1`, `Q2`, and so on. Each option's label is the choice text, word for word, in the given order, and its description is `Choice 1`, `Choice 2`, or `Choice 3`. Single-select. Never mark an option as recommended, and add no previews. If they answer with their own text instead of a choice, treat it as `?`.
-     - Otherwise, list each question with its numbered choices, and ask them to reply with their picks in order, like `2,1,3`, using `?` for any they're not sure of.
+   - `asking`: make it obvious these are ShipQuiz questions, not yours. Say `title` first, then `summary` (if any). Then ask every question, with its choices exactly as written:
+     - If you have a tool for asking the user multiple-choice questions (in Claude Code, `AskUserQuestion`), use it so they can click. Make one question per quiz question, at most 4 per call; use a second call for a fifth. Use each question's `prompt` as the question text and its `header` as the header, exactly as given; they name ShipQuiz on every question. Each option's label is the choice text, word for word, in the given order, and its description is `Choice 1`, `Choice 2`, or `Choice 3`. Single-select. Never mark an option as recommended, and add no previews. If they answer with their own text instead of a choice, treat it as `?`.
+     - Otherwise, show `title` as a heading, list each question with its numbered choices, and ask them to reply with their picks in order, like `2,1,3`, using `?` for any they're not sure of.
      - Wait for their answers.
    - `passed`, `skipped`, or `nothing`: tell them `message`. No quiz is needed, so go ahead.
 4. Turn the answers into choice numbers (1, 2, or 3, or `?`) and run `shipquiz answer` with them in question order, like `shipquiz answer 2,1,3`. It grades locally and prints a review. Show the developer the whole review.

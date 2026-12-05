@@ -109,6 +109,17 @@ func TestAgentQuizPrintsQuestionsWithoutTheAnswerKey(t *testing.T) {
 	if got.Status != "asking" || len(got.Questions) != 2 || len(got.Questions[0].Choices) != 3 || got.Questions[1].Number != 2 {
 		t.Fatalf("quiz = %#v", got)
 	}
+	if got.Title != "🚢 Answer these ShipQuiz questions before this change ships." ||
+		got.Questions[0].Header != "ShipQuiz 1/2" || got.Questions[1].Header != "ShipQuiz 2/2" ||
+		got.Questions[0].Prompt != got.Title+" Q1 of 2: A call keeps failing. How many tries now?" ||
+		got.Questions[1].Prompt != "🚢 ShipQuiz Q2 of 2: What else changes?" {
+		t.Fatalf("framing = %q / %#v", got.Title, got.Questions)
+	}
+	for _, q := range got.Questions {
+		if len(q.Header) > 12 {
+			t.Fatalf("header %q is too long for a 12-character chip", q.Header)
+		}
+	}
 	if got.AnswerWith != "shipquiz answer <pick>,<pick>" || !strings.Contains(got.Instructions, "Don't answer for them") {
 		t.Fatalf("instructions = %q / %q", got.AnswerWith, got.Instructions)
 	}
