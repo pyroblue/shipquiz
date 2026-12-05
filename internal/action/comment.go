@@ -269,8 +269,10 @@ func parseNumberReply(reply string, questions []quiz.Question) (map[string][]int
 	return picks, true
 }
 
+// isRetryReply accepts "retry" or "try again", with light punctuation.
 func isRetryReply(reply string) bool {
-	return strings.EqualFold(strings.Trim(strings.TrimSpace(reply), "`.!"), "retry")
+	word := strings.Trim(strings.TrimSpace(reply), "`.!")
+	return strings.EqualFold(word, "retry") || strings.EqualFold(word, "try again")
 }
 
 // mergeAnswers replaces earlier answers by id and keeps the rest.

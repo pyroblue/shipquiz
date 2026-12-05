@@ -81,7 +81,7 @@ func TestNumberRepliesAndRetry(t *testing.T) {
 			t.Fatalf("accepted %q", bad)
 		}
 	}
-	if !isRetryReply("`retry`") || !isRetryReply("Retry!") || isRetryReply("retry later") {
+	if !isRetryReply("`retry`") || !isRetryReply("Retry!") || !isRetryReply("Try again.") || isRetryReply("retry later") {
 		t.Fatal("retry reply")
 	}
 }
