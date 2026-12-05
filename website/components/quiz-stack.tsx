@@ -4,42 +4,23 @@ import { useEffect, useState } from "react";
 import { ShipWheel } from "@/components/ship-wheel";
 import { useReducedMotion, wait } from "@/lib/motion";
 
-type DiffLine = { kind: "add" | "del" | "same"; text: string };
-
-/** Each card is a small change and the question ShipQuiz would ask about it. */
+/** Example questions ShipQuiz might ask about a change. */
 const deck: {
-  file: string;
-  diff: DiffLine[];
   question: string;
   choices: string[];
   correct: number;
 }[] = [
   {
-    file: "retry.go",
-    diff: [
-      { kind: "del", text: "if attempt < maxRetries {" },
-      { kind: "add", text: "if attempt <= maxRetries {" },
-    ],
     question: "maxRetries is 3, and a call just failed for the third time. What happens now?",
     choices: ["It tries once more", "It gives up, same as before", "It retries until it works"],
     correct: 1,
   },
   {
-    file: "session.ts",
-    diff: [
-      { kind: "add", text: "if (session.expired) return res.status(401).end()" },
-      { kind: "same", text: "return handler(req, res)" },
-    ],
     question: "A request arrives with an expired session. What does it get now?",
     choices: ["The page, then a redirect", "A 401, before the handler runs", "A database error"],
     correct: 2,
   },
   {
-    file: "profile.ts",
-    diff: [
-      { kind: "del", text: "cache.set(key, profile)" },
-      { kind: "add", text: "cache.set(key, profile, { ttlSeconds: 60 })" },
-    ],
     question: "Someone changes their display name. When do other pages show it?",
     choices: ["Right away", "Only after a restart", "Within about a minute"],
     correct: 3,
@@ -80,29 +61,7 @@ function CorrectMark() {
   );
 }
 
-/** The change itself, as a two-line diff. */
-function DiffSnippet({ file, lines }: { file: string; lines: DiffLine[] }) {
-  return (
-    <div className="mt-3 border border-line bg-paper font-mono text-[12.5px] leading-relaxed">
-      <p className="border-b border-line px-3 py-1 text-[11px] text-muted">{file}</p>
-      <div className="px-3 py-2">
-        {lines.map((line) => (
-          <p
-            key={line.kind + line.text}
-            className={`break-all ${
-              line.kind === "add" ? "text-add" : line.kind === "del" ? "text-del line-through decoration-del/40" : "text-muted"
-            }`}
-          >
-            <span className="mr-2 select-none">{line.kind === "add" ? "+" : line.kind === "del" ? "-" : " "}</span>
-            {line.text}
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** One card: the change, the question it raises, three choices, and the pick. */
+/** One card: a question, three choices, and the pick. */
 function QuizCard({
   example,
   index,
@@ -117,11 +76,9 @@ function QuizCard({
   return (
     <div className="quiz-card h-full p-6 text-ink">
       <p className="text-xs tracking-[0.07em] text-muted">
-        Example {index + 1}/{deck.length} · the change
+        Example {index + 1}/{deck.length}
       </p>
-      <DiffSnippet file={example.file} lines={example.diff} />
-      <p className="mt-4 text-xs tracking-[0.07em] text-muted">the question</p>
-      <p className="mt-1 min-h-[3.5rem] font-sans text-xl leading-snug">{example.question}</p>
+      <p className="mt-3 min-h-[3.5rem] font-sans text-xl leading-snug">{example.question}</p>
       <div className="mt-4 space-y-2 font-mono text-sm">
         {example.choices.map((choice, choiceIndex) => {
           const number = choiceIndex + 1;
@@ -148,7 +105,7 @@ function QuizCard({
   );
 }
 
-/** A paper stack: a change, the question about it, the pick, then the next. */
+/** A paper stack: a question, the pick, then the next. */
 export function QuizStack() {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
