@@ -41,7 +41,7 @@ func fakeModel(t *testing.T) *httptest.Server {
 		var out any
 		switch {
 		case strings.Contains(user, "Answer each multiple-choice question about this diff"):
-			var qs []verifyQ
+			var qs []blindQ
 			_ = json.Unmarshal([]byte(between(user, "Questions:\n", "\n\nDiff:")), &qs)
 			type a struct {
 				ID     string `json:"id"`
@@ -50,9 +50,9 @@ func fakeModel(t *testing.T) *httptest.Server {
 			var answers []a
 			for _, q := range qs {
 				pick := 0
-				for i, c := range q.Choices {
+				for number, c := range q.Choices {
 					if right[c] {
-						pick = i + 1
+						pick = int(number[0] - '0')
 					}
 				}
 				answers = append(answers, a{q.ID, pick})
@@ -89,6 +89,12 @@ func fakeModel(t *testing.T) *httptest.Server {
 		content, _ := json.Marshal(out)
 		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"content": string(content)}}}})
 	}))
+}
+
+// blindQ is a question as the blind check sees it: choices keyed "1"–"3".
+type blindQ struct {
+	ID      string            `json:"id"`
+	Choices map[string]string `json:"choices"`
 }
 
 type verifyQ struct {

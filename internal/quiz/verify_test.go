@@ -40,9 +40,9 @@ func (c *checkedClient) Complete(_ context.Context, req llm.Request) (string, er
 		}
 		for _, q := range qs {
 			pick := 0
-			for i, choice := range q.Choices {
+			for number, choice := range q.Choices {
 				if choice == c.blind[q.Question] {
-					pick = i + 1
+					pick = int(number[0] - '0')
 				}
 			}
 			out.Answers = append(out.Answers, answer{ID: q.ID, Choice: pick})
@@ -143,5 +143,26 @@ func TestFollowUpFailsWhenAMissedQuestionIsLeftUncovered(t *testing.T) {
 	client := &checkedClient{quizzes: []string{onlyOne, onlyOne}, blind: map[string]string{"Fresh?": "P"}}
 	if _, err := FollowUp(context.Background(), client, "m", Diff{Text: "+x\n"}, missed); !errors.Is(err, ErrNoConfidentQuiz) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// A checker that names the right text but miscounts is still trusted.
+func TestBlindChoicePrefersTheCopiedText(t *testing.T) {
+	q := Question{Choices: []string{"Lets it through", "Waits forever", "Holds the push"}, CorrectChoice: 3}
+	if got := blindChoice(q, 1, "holds the push "); got != 3 {
+		t.Fatalf("text match = %d", got)
+	}
+	if got := blindChoice(q, 2, ""); got != 2 {
+		t.Fatalf("number fallback = %d", got)
+	}
+	if got := blindChoice(q, 0, "something else"); got != 0 {
+		t.Fatalf("unknown text = %d", got)
+	}
+}
+
+func TestVerifyPromptNumbersTheChoices(t *testing.T) {
+	_, user := VerifyPrompt(Diff{Text: "+x"}, []Question{{ID: "q1", Question: "Q?", Choices: []string{"A", "B", "C"}, CorrectChoice: 2}})
+	if !strings.Contains(user, `"1": "A"`) || !strings.Contains(user, `"3": "C"`) || strings.Contains(user, "correct") {
+		t.Fatalf("prompt = %s", user)
 	}
 }
