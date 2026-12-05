@@ -149,7 +149,7 @@ Ticks and replies run the workflow from the default branch (`main`). That file m
 
 ## Skill
 
-The skill has your agent quiz you when a change is about to commit, push, or open a pull request. You can also invoke it by name. An agent's shell has no terminal, so the quiz comes in two steps: `shipquiz quiz --json` prints the questions without the answer key, the agent asks you in chat, and `shipquiz answer 2,1` grades your picks on your machine. The skill tells the agent never to answer for you. It is not a gate: the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
+The skill has your agent quiz you when a change is about to commit, push, or open a pull request. You can also invoke it by name. An agent's shell has no terminal, so the quiz comes in two steps: `shipquiz quiz --json` prints the questions without the answer key, the agent asks you in chat, and `shipquiz answer 2,1` grades your picks on your machine. In Claude Code, the questions show up as clickable options. The skill tells the agent never to answer for you. It is not a gate: the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
 
 ### Pushing without a terminal
 

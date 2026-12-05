@@ -200,7 +200,7 @@ export default function DocsPage() {
           <p className="leading-relaxed text-muted">
             Agents run commands without a terminal, so the skill splits the quiz in two.{" "}
             <code className="font-mono text-ink">shipquiz quiz --json</code> prints the questions without the answer key.
-            The agent asks you in chat, then runs <code className="font-mono text-ink">shipquiz answer 2,1</code>, which
+            The agent asks you in chat (in Claude Code, as clickable options), then runs <code className="font-mono text-ink">shipquiz answer 2,1</code>, which
             grades on your machine. The agent never answers for you and never sees the key. The skill is not a gate:
             the hook is what holds the push. If the CLI is missing, the skill stops and shows the install commands.
           </p>
