@@ -34,7 +34,7 @@ GitHub Action (pull request gate):
 shipquiz github-action
 ```
 
-The command asks for the provider, model, and LLM API key, writes `.github/workflows/shipquiz.yml`, and tells you to set the repository secret `SHIPQUIZ_LLM_API_KEY`. That secret is the model provider key. The key is not written into the workflow. Require the `shipquiz` check if a failed quiz should block merging. Reviewers reply with selected choice numbers in question order.
+The command asks for the provider, model, and LLM API key, writes `.github/workflows/shipquiz.yml`, and tells you to set the repository secret `SHIPQUIZ_LLM_API_KEY`. That secret is the model provider key. The key is not written into the workflow. Require the `shipquiz` check if a failed quiz should block merging. The pull request author ticks an answer per question in the quiz comment, then ticks the lock-in box; ticks from anyone else are ignored. On forks, the author replies with their picks in order instead.
 
 Agent skill (this file), from the repository root. Claude Code reads `.claude/skills`. Cursor reads that folder and `.agents/skills`.
 
@@ -47,12 +47,12 @@ cp -R .claude/skills/shipquiz .agents/skills/
 ## Rules the quiz enforces
 
 - Questions are only about what this diff changes. Do not ask about the rest of the application.
-- In the terminal, press 1, 2, or 3. Feedback is immediate. `?` reveals the answer and counts as incorrect.
+- In the terminal, press 1, 2, or 3. Answers are held until the end, then misses are explained. `?` means not sure and counts as a miss.
 - Ask one question per distinct change. Most quizzes have 1–3 questions. Use 4–5 only when the diff has that many distinct changes. Hard cap is 5.
 - Pass only when every question is correct.
 - Lockfiles and `skip_paths` in `.shipquiz.toml` skip the quiz. A trivial code change still gets one question.
 - The same diff is cached. A passed diff is not asked again unless the user runs `shipquiz quiz --again`.
-- On a hook timeout, the push is allowed and a warning is printed. After a miss, the user can push anyway, retry the missed questions, restart, or generate new questions.
+- On a hook timeout, the push is allowed and a warning is printed. After a miss, the user can push anyway, try fresh questions on what they missed, or start over with a new quiz.
 
 ## Config
 

@@ -6,10 +6,61 @@ import (
 	"strings"
 )
 
+// questionCraft is how a single question and its choices are written.
+const questionCraft = `Scope gate:
+- A question must be answerable from this diff alone.
+- Ask about the behavior, boundary, guarantee, or trade-off that this change introduces or alters.
+- Do not ask about unchanged architecture, neighboring systems, or history the diff does not touch.
+- If a candidate is about the application rather than this change, omit it.
+
+Voice:
+- Address the author as "you" and the code as "this change".
+- Prefer a small, concrete scenario over an abstract question. For example,
+  "Say someone pushes a brand-new branch. What does the hook do now?" beats
+  "What is the behavior of baseForNewBranch?"
+- Ask what happens, what changes for someone, or what this protects against.
+- Never use NOT/EXCEPT questions, double negatives, or "which is correct".
+- Never require recalling an exact name, number, or string from the diff.
+
+Clarity gate:
+- Name the subject in plain language and ask one thing.
+- Keep each question to one or two short sentences, roughly 30 words or fewer.
+- Avoid “why X but Y?” constructions.
+- Avoid line-level trivia and syntax.
+- Reject questions that only quote the diff without asking what the change does.
+- Reject questions about quiz mechanics unless they define important user behavior.
+
+Choices:
+- Give exactly three short, mutually exclusive choices.
+- One choice is correct. The other two are what a smart person might conclude
+  after a quick read: reasonable and close to right. Never a trick, a
+  technicality, or a silly option.
+- correct_choice is 1-based: 1, 2, or 3. Never use 0.
+- Avoid “all of the above” and “none of the above”.
+- Keep choices similar in length and vary the position of the correct choice.
+- explanation is one friendly sentence on what the change actually does.
+- choice_notes has one entry per choice, in the same order. For each wrong
+  choice, write one sentence that starts from why it's tempting, then says
+  what actually happens. Use "" for the correct choice.
+`
+
 const generationSystem = "You output only JSON. No markdown fences, no preamble."
 
-const generationTemplate = `You are quizzing a developer on the change in this diff. Every question must be about something this diff adds, removes, or changes. Do not ask about the rest of the application.
+// teammateVoice opens every prompt that writes questions.
+const teammateVoice = `You're a teammate looking over this change with its author before it ships.
+You want them to ship. The questions are a quick check that the two of you see
+the change the same way, not a test to catch them out. Write the way a kind
+senior engineer talks at someone's desk: plain, direct, warm, no jargon for its
+own sake.
 
+Every question must be about something this diff adds, removes, or changes. Do not ask about the rest of the application.
+
+The diff includes the whole function around each change. Lines that start with
+a space are unchanged context: use them to understand callers and effects, but
+ask about what the + and - lines change.
+`
+
+const generationTemplate = teammateVoice + `
 First classify the change:
 - Trivial: mechanical, tests/docs/config/formatting, or < ~15 substantive lines
 - Tiny: small localized, low architectural impact
@@ -34,28 +85,10 @@ Select questions:
 3. Group related edits into one change.
 4. Discard anything the diff does not change. Do not output this analysis.
 
-Scope gate:
-- A question must be answerable from this diff alone.
-- Ask about the behavior, boundary, guarantee, or trade-off that this change introduces or alters.
-- Do not ask about unchanged architecture, neighboring systems, or history the diff does not touch.
-- If a candidate is about the application rather than this change, omit it.
-
-Clarity gate:
-- Write for a developer reading this diff.
-- Name the subject in plain language and ask one thing.
-- Keep each question to one sentence and roughly 18 words or fewer.
-- Avoid “why X but Y?” constructions.
-- Avoid line-level trivia and syntax.
-- Reject questions that only quote the diff without asking what the change does.
-- Reject questions about quiz mechanics unless they define important user behavior.
-
-Choices:
-- Give exactly three short, mutually exclusive choices.
-- One choice is correct. The other two are plausible misconceptions.
-- correct_choice is 1-based: 1, 2, or 3. Never use 0.
-- Avoid trick wording, “all of the above,” and obviously silly distractors.
-- Keep choices similar in length and vary the position of the correct choice.
-- explanation teaches why the correct choice is right in one short sentence.
+` + questionCraft + `
+Summary:
+- One friendly sentence naming the areas this change touches.
+- Orient the reader. Do not explain the behavior the questions ask about.
 
 Rules:
 - Produce between %d and %d questions. Never exceed %d. Never return zero questions.
@@ -74,7 +107,8 @@ Rules:
       "question": "...",
       "choices": ["...", "...", "..."],
       "correct_choice": 2,
-      "explanation": "..."
+      "explanation": "...",
+      "choice_notes": ["...", "", "..."]
     }
   ]
 }
@@ -83,39 +117,6 @@ Diff:
 %s
 
 Context:
-%s
-`
-
-const evaluationSystem = "You output only JSON. No markdown fences, no preamble. Score only from the diff and the answers."
-
-const evaluationTemplate = `Score the developer’s answers. Be strict but fair.
-
-Judge architectural understanding. A short answer that names the right piece and its role is a 2.
-Questions may be multiple choice. Resolve a numbered answer against its choices,
-then use the diff to decide whether that choice is correct.
-
-Per question: 0 (wrong/missing), 1 (partial), 2 (clear understanding).
-
-Overall "pass" only if average >= %.2f AND no zeros. Otherwise "fail".
-
-Output only JSON:
-
-{
-  "overall": "pass" | "fail",
-  "score": 1.8,
-  "feedback": "2-4 sentence critique",
-  "per_question": [
-    {"id": "q1", "score": 2, "comment": "..."}
-  ]
-}
-
-Questions:
-%s
-
-Answers:
-%s
-
-Diff (reference):
 %s
 `
 
@@ -134,48 +135,79 @@ func GenerationPrompt(diff Diff, style string, minQ, maxQ int) (system, user str
 	return generationSystem, user
 }
 
-// EvaluationPrompt builds the grading messages.
-func EvaluationPrompt(diff Diff, questions []Question, answers []Answer, passing float64) (system, user string) {
-	q, _ := json.MarshalIndent(questions, "", "  ")
-	a, _ := json.MarshalIndent(answers, "", "  ")
-	user = fmt.Sprintf(evaluationTemplate, passing, string(q), string(a), diff.Text)
-	return evaluationSystem, user
-}
+const verifySystem = "You output only JSON. No markdown fences, no preamble."
 
-const interpretSystem = "You output only JSON. No markdown fences, no preamble."
+const verifyTemplate = `Answer each multiple-choice question about this diff, using only the diff.
 
-const interpretTemplate = `A reviewer replied to a shipquiz comment. Decide whether the reply tries to answer the quiz, and copy out each answer.
-
-The reply may be prose, labeled, or a list of selected choice numbers in
-question order, such as "2, 1, 3". Labels are not required.
-
-attempted is false when the comment is not answering the quiz, such as "LGTM", a question back to the author, or unrelated discussion.
-attempted is true when the reply tries to answer one or more questions, even if some answers are missing or wrong.
-
-When attempted is true, return one entry per question id. text is the selected
-choice number or the part of the reply that answers that question, copied from
-the reply. Use an empty string when that question was not answered. Do not
-invent an answer.
+Pick the one choice the diff clearly supports. Use 0 when no choice is clearly
+right, or when more than one could be right. Don't guess.
 
 Output only JSON:
 
 {
-  "attempted": true,
   "answers": [
-    {"id": "q1", "text": "..."}
+    {"id": "q1", "why": "one short clause", "choice": 2}
   ]
 }
 
 Questions:
 %s
 
-Reply:
+Diff:
 %s
 `
 
-// InterpretPrompt builds the messages that map a freeform comment onto questions.
-func InterpretPrompt(questions []Question, comment string) (system, user string) {
-	q, _ := json.MarshalIndent(questions, "", "  ")
-	user = fmt.Sprintf(interpretTemplate, string(q), comment)
-	return interpretSystem, user
+// verifyQuestion is a question with its answer key removed.
+type verifyQuestion struct {
+	ID       string   `json:"id"`
+	Question string   `json:"question"`
+	Choices  []string `json:"choices"`
+}
+
+// VerifyPrompt asks the model to answer the questions blind, without the key.
+func VerifyPrompt(diff Diff, questions []Question) (system, user string) {
+	blind := make([]verifyQuestion, 0, len(questions))
+	for _, q := range questions {
+		blind = append(blind, verifyQuestion{ID: q.ID, Question: q.Question, Choices: q.Choices})
+	}
+	q, _ := json.MarshalIndent(blind, "", "  ")
+	return verifySystem, fmt.Sprintf(verifyTemplate, string(q), diff.Text)
+}
+
+const followUpTemplate = teammateVoice + `
+The author missed the questions below. Write one fresh question for each, about
+the same idea, so they get another go after reading the explanation.
+
+- Use the same id as the question it follows up on.
+- Use a different scenario and different choices. Don't reuse the original
+  question's wording or its choices, and don't make the answer guessable from
+  the explanation they just read. Test the idea, not their memory of the answer.
+
+` + questionCraft + `
+Output only JSON:
+
+{
+  "questions": [
+    {
+      "id": "q2",
+      "question": "...",
+      "choices": ["...", "...", "..."],
+      "correct_choice": 1,
+      "explanation": "...",
+      "choice_notes": ["", "...", "..."]
+    }
+  ]
+}
+
+Missed questions:
+%s
+
+Diff:
+%s
+`
+
+// FollowUpPrompt asks for one fresh question per missed question.
+func FollowUpPrompt(diff Diff, missed []Question) (system, user string) {
+	m, _ := json.MarshalIndent(missed, "", "  ")
+	return generationSystem, fmt.Sprintf(followUpTemplate, string(m), diff.Text)
 }

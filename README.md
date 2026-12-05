@@ -109,15 +109,28 @@ The hook is a short shell script. It runs the CLI with the commits git was about
 - `SHIPQUIZ_SKIP=1` prints a skip line and lets the push through. `git push --no-verify` skips the hook entirely.
 - Set `hooks.pre_push` to false to leave the hook installed but skip the quiz.
 
-You answer in the terminal, one question at a time, by pressing 1, 2, or 3. The CLI immediately explains the answer and scores it locally. Press `?` to reveal the answer and count that attempt as incorrect.
+You answer in the terminal, one question at a time, by pressing 1, 2, or 3. Press `?` if you're not sure; it counts as a miss. Answers are held until the end, then shipquiz walks through anything you missed: why your pick was tempting, the right answer, and what the change does. Scoring is local.
 
 ## GitHub Action
 
-On a pull request, the Action posts the questions as a comment and opens a check named `shipquiz` with the result `action_required`. Require that check in branch protection if you want it to block merging. The diff is sent to your model provider, not to shipquiz.
+On a pull request, the Action posts the quiz as a comment and opens a check named `shipquiz` with the result `action_required`. Require that check in branch protection if you want it to block merging. The diff is sent to your model provider, not to shipquiz.
 
-Reply with the selected numbers in question order, such as `2, 1, 3`. A comment that is not an answer is left alone.
+The pull request author ticks one answer per question, then ticks **Final answer, lock it in, I'm ready to ship!** About 30 seconds later the same comment shows the result:
 
-When the reply answers the quiz, the workflow posts what was missing and marks the check passed or failed. A failed quiz also fails the job. Repository secrets:
+- **Cleared to ship.** The check passes.
+- **Not quite yet.** The comment shows how many are left to revisit. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Tick **Try fresh questions on what I missed** for new questions on the same ideas. The check stays `action_required` until they pass. A miss doesn't fail the job.
+
+If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
+
+Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but shipquiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`, and reply `retry` for fresh questions.
+
+There's one quiz comment per pull request. A new push replaces its quiz in place.
+
+The answer key travels in the comment, sealed with a key derived from `SHIPQUIZ_LLM_API_KEY`: it can't be read, edited, or moved to another pull request. Each set of questions also gets a round id stored on the check, so pasting an older copy of the comment back from its edit history doesn't count. Grading is local, so answering costs no model call.
+
+The Action reads `.shipquiz.toml` from the pull request's base commit, not from the pull request itself, so a pull request can't change its own quiz settings or skip paths. It never reads `base_url` from `.shipquiz.toml`: that decides where the API key is sent, so only the `SHIPQUIZ_BASE_URL` secret sets it.
+
+Repository secrets:
 
 | Secret | Purpose |
 | --- | --- |
@@ -128,7 +141,7 @@ When the reply answers the quiz, the workflow posts what was missing and marks t
 
 The workflow reads those secrets. A hardcoded provider in the YAML is only the fallback when the secret is empty.
 
-Comment replies run the workflow from the default branch (`main`). That file must also read these secrets, or a reply will still use the old hardcoded provider. The Action checks out the pull request head so it grades the right diff.
+Ticks and replies run the workflow from the default branch (`main`). That file must also read these secrets, and it must listen for `edited` comments, or ticking a box does nothing. Re-run `shipquiz github-action` after upgrading to get the current workflow.
 
 `shipquiz github-action` asks which provider and model to use, reads the LLM API key, writes `.github/workflows/shipquiz.yml`, and prints the secret to set. It can set that secret with `gh` when the repo has a GitHub remote. The key is not written into the workflow file. `--print` prints the file without asking. This repo already has that file. The Action installs with `install.sh --no-setup` and runs `shipquiz action-run`. Pushes to `main` publish a GitHub release the installer downloads.
 
@@ -150,9 +163,13 @@ The same file is in this repo at `skills/shipquiz/SKILL.md` and on the site at [
 
 Each terminal choice is 0 (incorrect) or 2 (correct). The terminal scores choices locally, so grading is immediate and deterministic. Every question must be correct to pass.
 
-Questions have to be about what this diff changes. They do not ask about the rest of the application. Most quizzes have 1–3 questions; 4–5 are reserved for diffs with that many distinct changes. The hard cap is 5. Each question has one correct choice and two plausible misconceptions. Even a trivial change gets one question.
+Questions have to be about what this diff changes. They do not ask about the rest of the application. Most quizzes have 1–3 questions; 4–5 are reserved for diffs with that many distinct changes. The hard cap is 5. Questions favor small scenarios ("say someone pushes a new branch — what happens now?") over recalling names from the diff. Each has one correct choice and two reasonable misreadings. If you pick a wrong one, shipquiz explains why it was tempting and what actually happens. Even a trivial change gets one question.
 
-After a failed quiz, you can push anyway, retry the missed questions, restart this quiz, or generate new questions. Push anyway remembers that you read the answers, so the next push of this diff is allowed.
+After a failed quiz, you can push anyway, try fresh questions on what you missed, or start over with a new quiz. Fresh questions test the same ideas from a new angle, so the answers you just read don't give them away. Push anyway remembers that you read the answers, so the next push of this diff is allowed.
+
+Before a quiz is shown, a second model call answers each question without the answer key. Any question where it disagrees with the key is dropped, because a wrong key or an ambiguous question shouldn't stand between you and a push. If no question survives twice, there's no quiz for that change.
+
+The model sees the whole function around each change, not just the changed lines, so it can ask what the change does to the code around it. Very large diffs fall back to the changed lines only.
 
 The quiz is skipped only when the diff is empty, when it only touches lockfiles, or when every file matches `skip_paths`.
 

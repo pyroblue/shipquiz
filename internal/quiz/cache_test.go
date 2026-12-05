@@ -29,8 +29,16 @@ type fakeClient struct {
 	text string
 }
 
-func (f fakeClient) Complete(context.Context, llm.Request) (string, error) {
+// Complete returns the quiz. The blind check fails, so Generate keeps the quiz as written.
+func (f fakeClient) Complete(_ context.Context, req llm.Request) (string, error) {
+	if isVerify(req) {
+		return "", errors.New("check unavailable")
+	}
 	return f.text, nil
+}
+
+func isVerify(req llm.Request) bool {
+	return strings.Contains(req.User, "Answer each multiple-choice question about this diff")
 }
 
 func (f fakeClient) ListModels(context.Context) ([]string, error) {

@@ -14,26 +14,20 @@ import (
 	"github.com/shipquiz/shipquiz/internal/quiz"
 )
 
-// PrintIntro shows the size, summary, and how many questions are coming.
+// PrintIntro shows the size, how many questions are coming, and the summary.
 func PrintIntro(out io.Writer, generated quiz.Generated) {
-	label := "questions"
-	if len(generated.Questions) == 1 {
-		label = "question"
-	}
-	size := strings.TrimSpace(generated.Size)
-	if size == "" {
-		size = "change"
-	}
-	fmt.Fprintf(out, "\n%s\n", Stamp(out, "Change Size: "+titleWord(size)))
-	fmt.Fprintln(out, Muted(out, fmt.Sprintf("%d %s", len(generated.Questions), label)))
-	fmt.Fprintln(out, Stamp(out, "Diff Summary:"))
+	fmt.Fprintf(out, "\n%s  %s\n",
+		Stamp(out, quiz.SizeLabel(generated.Size)),
+		Muted(out, "· "+quiz.CountLabel(len(generated.Questions))),
+	)
 	writeWrapped(out, "", 0, generated.Summary)
 }
 
 // questionWidth is the longest quiz output line should run, in columns.
 const questionWidth = 72
 
-// CollectChoices reads one numbered choice per question and teaches immediately.
+// CollectChoices reads one numbered choice per question. It says nothing about
+// right or wrong until the end, so one answer can't give away the next.
 func CollectChoices(in *bufio.Reader, tty *os.File, out io.Writer, questions []quiz.Question) ([]quiz.Answer, error) {
 	answers := make([]quiz.Answer, 0, len(questions))
 	for i, question := range questions {
@@ -42,12 +36,11 @@ func CollectChoices(in *bufio.Reader, tty *os.File, out io.Writer, questions []q
 			label := fmt.Sprintf("   %d  ", choice+1)
 			writeWrapped(out, Mark(out, label), len(label), text)
 		}
-		fmt.Fprintln(out, Muted(out, "   press 1, 2, or 3 · ? reveals the answer"))
+		fmt.Fprintln(out, Muted(out, "   press 1, 2, or 3 · ? if you're not sure"))
 		choice, err := readChoice(in, tty, out)
 		if err != nil {
 			return nil, err
 		}
-		showChoiceFeedback(out, question, choice)
 		text := ""
 		if choice > 0 && choice <= len(question.Choices) {
 			text = question.Choices[choice-1]
@@ -100,23 +93,51 @@ func readChoice(in *bufio.Reader, tty *os.File, out io.Writer) (int, error) {
 	return 0, errors.New("choose 1, 2, or 3")
 }
 
-func showChoiceFeedback(out io.Writer, question quiz.Question, choice int) {
-	if choice == question.CorrectChoice {
-		fmt.Fprintln(out, "   "+Pass(out, "✓ correct"))
-	} else {
-		answer := ""
-		if question.CorrectChoice > 0 && question.CorrectChoice <= len(question.Choices) {
-			answer = fmt.Sprintf("%d · %s", question.CorrectChoice, question.Choices[question.CorrectChoice-1])
-		}
-		label := "✗ not quite  "
-		if choice == 0 {
-			label = "answer  "
-		}
-		writeWrapped(out, "   "+Fail(out, label), 3+len([]rune(label)), answer)
+// PrintFollowUpIntro introduces fresh questions on what was missed.
+func PrintFollowUpIntro(out io.Writer, count int) {
+	label := "A fresh question on what you missed."
+	if count > 1 {
+		label = "Fresh questions on what you missed."
 	}
-	if question.Explanation != "" {
-		for _, line := range wrap(question.Explanation, questionWidth-3) {
-			fmt.Fprintln(out, "   "+Muted(out, line))
+	fmt.Fprintf(out, "\n%s\n", Stamp(out, label))
+	fmt.Fprintln(out, Muted(out, "Same ideas, new angles."))
+}
+
+// PrintReview walks through the quiz once every answer is in. Right answers
+// get a check. A miss starts from why the chosen answer was tempting, then
+// names the right one and explains it.
+func PrintReview(out io.Writer, questions []quiz.Question, answers []quiz.Answer) {
+	picked := make(map[string]int, len(answers))
+	for _, answer := range answers {
+		picked[answer.ID] = answer.Choice
+	}
+	for i, question := range questions {
+		label := questionLabel(question.ID, i+1)
+		choice := picked[question.ID]
+		fmt.Fprintln(out)
+		if choice == question.CorrectChoice && choice > 0 {
+			fmt.Fprintln(out, Mark(out, label)+"  "+Pass(out, "✓")+"  "+Muted(out, "got it"))
+			continue
+		}
+		writeWrapped(out, Mark(out, label)+"  "+Fail(out, "✗")+"  ", len(label)+5, question.Question)
+		indent := strings.Repeat(" ", len(label)+5)
+		if choice > 0 && choice <= len(question.Choices) {
+			writeWrapped(out, indent+Muted(out, "you picked  "), len(indent)+12,
+				fmt.Sprintf("%d · %s", choice, question.Choices[choice-1]))
+			if note := question.NoteFor(choice); note != "" {
+				writeWrapped(out, indent, len(indent), note)
+			}
+		} else {
+			fmt.Fprintln(out, indent+Muted(out, "you weren't sure"))
+		}
+		if question.CorrectChoice > 0 && question.CorrectChoice <= len(question.Choices) {
+			writeWrapped(out, indent+Mark(out, "answer  "), len(indent)+8,
+				fmt.Sprintf("%d · %s", question.CorrectChoice, question.Choices[question.CorrectChoice-1]))
+		}
+		if question.Explanation != "" {
+			for _, line := range wrap(question.Explanation, questionWidth-len(indent)) {
+				fmt.Fprintln(out, indent+Muted(out, line))
+			}
 		}
 	}
 }
@@ -127,14 +148,6 @@ func questionLabel(id string, fallback int) string {
 		return "Q" + id[1:]
 	}
 	return fmt.Sprintf("Q%d", fallback)
-}
-
-// titleWord capitalizes the first letter of a size label.
-func titleWord(word string) string {
-	if word == "" {
-		return word
-	}
-	return strings.ToUpper(word[:1]) + word[1:]
 }
 
 func writeQuestion(out io.Writer, label, question string) {
@@ -192,26 +205,24 @@ const (
 	MissStop MissAction = iota
 	// MissPush allows the push after the developer has read the answers.
 	MissPush
-	// MissRetry asks only the questions they missed.
+	// MissRetry asks fresh questions about the ideas they missed.
 	MissRetry
-	// MissRestart asks every question in this quiz again.
-	MissRestart
 	// MissNew generates a new quiz for the same diff.
 	MissNew
 )
 
 // ChooseMissAction reads the next step after a failed quiz.
-// allowRetry is set when at least one question was missed. allowNew is set when a model call is available.
+// allowRetry is set when a question was missed and a model call is available.
+// allowNew is set when a model call is available.
 func ChooseMissAction(in *bufio.Reader, tty *os.File, out io.Writer, allowRetry, allowNew bool) (MissAction, error) {
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, Stamp(out, "What next?"))
 	fmt.Fprintln(out, "   "+Mark(out, "1")+"  push anyway")
 	if allowRetry {
-		fmt.Fprintln(out, "   "+Mark(out, "2")+"  retry missed questions")
+		fmt.Fprintln(out, "   "+Mark(out, "2")+"  try fresh questions on what I missed")
 	}
-	fmt.Fprintln(out, "   "+Mark(out, "3")+"  restart this quiz")
 	if allowNew {
-		fmt.Fprintln(out, "   "+Mark(out, "4")+"  generate new questions")
+		fmt.Fprintln(out, "   "+Mark(out, "3")+"  start over with a new quiz")
 	}
 	fmt.Fprint(out, "   "+Stamp(out, ">")+" ")
 	action, err := readMissAction(in, tty, out, allowRetry, allowNew)
@@ -254,7 +265,7 @@ func readMissAction(in *bufio.Reader, tty *os.File, out io.Writer, allowRetry, a
 	if err != nil {
 		return MissStop, err
 	}
-	return MissStop, errors.New("choose 1, 2, 3, or 4")
+	return MissStop, errors.New("choose one of the numbers shown")
 }
 
 func missActionFromKey(b byte, allowRetry, allowNew bool) (MissAction, bool) {
@@ -266,8 +277,6 @@ func missActionFromKey(b byte, allowRetry, allowNew bool) (MissAction, bool) {
 			return MissRetry, true
 		}
 	case '3':
-		return MissRestart, true
-	case '4':
 		if allowNew {
 			return MissNew, true
 		}
@@ -275,31 +284,17 @@ func missActionFromKey(b byte, allowRetry, allowNew bool) (MissAction, bool) {
 	return MissStop, false
 }
 
-// PrintResult shows the grade after the local pass rule has been applied.
+// PrintResult shows the tally and a line of feedback. PrintReview covers each question.
 func PrintResult(out io.Writer, ev quiz.Evaluation) {
-	tone := Fail
 	if ev.Passed() {
 		celebratePass(out)
 		fmt.Fprintf(out, "\n%s  %s  %s\n",
 			Pass(out, "⚓  PASS"),
 			Pass(out, "cleared to ship! 🎉"),
-			fmt.Sprintf("%.1f / 2", ev.Score),
+			ev.Tally(),
 		)
 	} else {
-		fmt.Fprintf(out, "\n%s  %s\n", tone(out, ev.Overall), fmt.Sprintf("%.1f / 2", ev.Score))
+		fmt.Fprintf(out, "\n%s\n", Stamp(out, ev.Tally()))
 	}
 	writeWrapped(out, "", 0, ev.Feedback)
-	for _, item := range ev.PerQuestion {
-		scoreTone := Fail
-		if item.Score == 2 {
-			scoreTone = Pass
-		} else if item.Score == 1 {
-			scoreTone = Muted
-		}
-		score := fmt.Sprintf("%d", item.Score)
-		prefix := Mark(out, item.ID) + "  " + scoreTone(out, score) + "  "
-		fmt.Fprintln(out)
-		writeWrapped(out, prefix, len(item.ID)+len(score)+4, item.Comment)
-	}
-	fmt.Fprintln(out)
 }

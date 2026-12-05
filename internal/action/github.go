@@ -15,11 +15,16 @@ type GitHub struct {
 	Token string
 	Repo  string
 	HTTP  *http.Client
+	// API is the API root. Empty means https://api.github.com. Tests point it at a fake.
+	API string
 }
 
 type comment struct {
 	ID   int64  `json:"id"`
 	Body string `json:"body"`
+	User struct {
+		Login string `json:"login"`
+	} `json:"user"`
 }
 
 type pull struct {
@@ -37,6 +42,11 @@ func (g *GitHub) PostComment(ctx context.Context, number int, body string) error
 	return g.do(ctx, http.MethodPost, fmt.Sprintf("/repos/%s/issues/%d/comments", g.Repo, number), map[string]string{"body": body}, nil)
 }
 
+// UpdateComment replaces the body of an issue or pull request comment.
+func (g *GitHub) UpdateComment(ctx context.Context, id int64, body string) error {
+	return g.do(ctx, http.MethodPatch, fmt.Sprintf("/repos/%s/issues/comments/%d", g.Repo, id), map[string]string{"body": body}, nil)
+}
+
 // ListComments returns the first page of comments, oldest first.
 func (g *GitHub) ListComments(ctx context.Context, number int) ([]comment, error) {
 	var comments []comment
@@ -51,49 +61,75 @@ func (g *GitHub) GetPull(ctx context.Context, number int) (pull, error) {
 	return pr, err
 }
 
+// Check is what a check run shows. Round is stored in the check run's
+// external_id: only the comment for the current round can be answered.
+type Check struct {
+	Conclusion string
+	Title      string
+	Summary    string
+	// Text is the markdown on the check's details page.
+	Text  string
+	Round string
+}
+
 type checkRequest struct {
 	Name       string `json:"name"`
 	HeadSHA    string `json:"head_sha"`
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion,omitempty"`
+	ExternalID string `json:"external_id"`
 	Output     struct {
 		Title   string `json:"title"`
 		Summary string `json:"summary"`
+		Text    string `json:"text,omitempty"`
 	} `json:"output"`
 }
 
-// CreateCheck opens a completed check run and returns its id.
-func (g *GitHub) CreateCheck(ctx context.Context, headSHA, conclusion, title, summary string) (int64, error) {
-	body := checkBody(headSHA, conclusion, title, summary)
-	var created struct {
-		ID int64 `json:"id"`
-	}
+// checkRun is the part of a check run response shipquiz reads.
+type checkRun struct {
+	ID         int64  `json:"id"`
+	HTMLURL    string `json:"html_url"`
+	ExternalID string `json:"external_id"`
+}
+
+// CreateCheck opens a completed check run.
+func (g *GitHub) CreateCheck(ctx context.Context, headSHA string, check Check) (checkRun, error) {
+	body := checkBody(headSHA, check)
+	var created checkRun
 	if err := g.do(ctx, http.MethodPost, fmt.Sprintf("/repos/%s/check-runs", g.Repo), body, &created); err != nil {
-		if conclusion == "action_required" {
+		if check.Conclusion == "action_required" {
 			body.Conclusion = "failure"
 			if err2 := g.do(ctx, http.MethodPost, fmt.Sprintf("/repos/%s/check-runs", g.Repo), body, &created); err2 == nil {
-				return created.ID, nil
+				return created, nil
 			}
 		}
-		return 0, err
+		return checkRun{}, err
 	}
-	return created.ID, nil
+	return created, nil
 }
 
-// UpdateCheck sets the conclusion of an existing check run.
-func (g *GitHub) UpdateCheck(ctx context.Context, id int64, headSHA, conclusion, title, summary string) error {
-	body := checkBody(headSHA, conclusion, title, summary)
-	return g.do(ctx, http.MethodPatch, fmt.Sprintf("/repos/%s/check-runs/%d", g.Repo, id), body, nil)
+// UpdateCheck replaces what an existing check run shows.
+func (g *GitHub) UpdateCheck(ctx context.Context, id int64, headSHA string, check Check) error {
+	return g.do(ctx, http.MethodPatch, fmt.Sprintf("/repos/%s/check-runs/%d", g.Repo, id), checkBody(headSHA, check), nil)
 }
 
-func checkBody(headSHA, conclusion, title, summary string) checkRequest {
+// GetCheck loads a check run.
+func (g *GitHub) GetCheck(ctx context.Context, id int64) (checkRun, error) {
+	var run checkRun
+	err := g.do(ctx, http.MethodGet, fmt.Sprintf("/repos/%s/check-runs/%d", g.Repo, id), nil, &run)
+	return run, err
+}
+
+func checkBody(headSHA string, check Check) checkRequest {
 	var body checkRequest
 	body.Name = "shipquiz"
 	body.HeadSHA = headSHA
 	body.Status = "completed"
-	body.Conclusion = conclusion
-	body.Output.Title = title
-	body.Output.Summary = summary
+	body.Conclusion = check.Conclusion
+	body.ExternalID = check.Round
+	body.Output.Title = check.Title
+	body.Output.Summary = check.Summary
+	body.Output.Text = check.Text
 	return body
 }
 
@@ -106,7 +142,11 @@ func (g *GitHub) do(ctx context.Context, method, path string, in any, out any) e
 		}
 		payload = bytes.NewReader(raw)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, "https://api.github.com"+path, payload)
+	api := g.API
+	if api == "" {
+		api = "https://api.github.com"
+	}
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(api, "/")+path, payload)
 	if err != nil {
 		return err
 	}

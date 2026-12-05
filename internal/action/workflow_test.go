@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/shipquiz/shipquiz/internal/quiz"
 )
 
 func TestWorkflowUsesLLMSecret(t *testing.T) {
@@ -16,6 +18,9 @@ func TestWorkflowUsesLLMSecret(t *testing.T) {
 		"refs/pull/${{ github.event.issue.number }}/head",
 		"!contains(github.event.comment.body, '<!-- shipquiz')",
 		`::warning::shipquiz: SHIPQUIZ_LLM_API_KEY is not set, so this quiz was skipped`,
+		"types: [created, edited]",
+		"cancel-in-progress: false",
+		"github.event.sender.login == github.event.issue.user.login",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("workflow missing %q\n%s", want, got)
@@ -34,5 +39,20 @@ func TestCheckedInWorkflowMatchesTemplate(t *testing.T) {
 	want := Workflow("anthropic", "claude-sonnet-4-5", "")
 	if string(got) != want {
 		t.Fatalf("checked-in workflow drifted from the template")
+	}
+}
+
+// The workflow's filter has to match the box labels the comment draws, or a
+// tick would never start a run.
+func TestWorkflowFilterMatchesTheBoxLabels(t *testing.T) {
+	got := Workflow("", "", "")
+	for _, label := range []string{submitLabel, retryLabel} {
+		prefix := "- [x] " + label[:strings.Index(label, " ")]
+		if !strings.Contains(got, "'"+prefix) {
+			t.Fatalf("workflow does not start a run for %q (looked for %q)", label, prefix)
+		}
+		if !strings.Contains(renderAsking("b", Marker{}, nil, "")+renderMissed("b", Marker{}, quiz.Evaluation{}, ""), "- [ ] "+label) {
+			t.Fatalf("comment does not draw %q", label)
+		}
 	}
 }

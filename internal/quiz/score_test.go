@@ -103,3 +103,50 @@ func TestRotateChoicesKeepsCorrectAnswer(t *testing.T) {
 		t.Fatalf("question = %#v", q)
 	}
 }
+
+func TestRotateChoicesKeepsNotesWithTheirChoices(t *testing.T) {
+	for _, text := range []string{"a", "b", "c", "d", "e", "f"} {
+		g := Generated{Questions: []Question{{
+			Question:      text,
+			Choices:       []string{"A", "B", "C"},
+			CorrectChoice: 2,
+			ChoiceNotes:   []string{"note A", "", "note C"},
+		}}}
+		RotateChoices(&g)
+		q := g.Questions[0]
+		for i, choice := range q.Choices {
+			want := "note " + choice
+			if choice == "B" {
+				want = ""
+			}
+			if q.ChoiceNotes[i] != want {
+				t.Fatalf("%q: choice %q has note %q", text, choice, q.ChoiceNotes[i])
+			}
+		}
+		if q.Choices[q.CorrectChoice-1] != "B" || q.NoteFor(q.CorrectChoice) != "" {
+			t.Fatalf("%q: key moved away from B: %#v", text, q)
+		}
+	}
+}
+
+func TestNormalizeDropsNotesThatDontLineUp(t *testing.T) {
+	g := Normalize(Generated{Questions: []Question{{
+		Question:      "q",
+		Choices:       []string{"A", "B", "C"},
+		CorrectChoice: 1,
+		ChoiceNotes:   []string{"only one"},
+	}}}, 1, 5)
+	if g.Questions[0].ChoiceNotes != nil {
+		t.Fatalf("notes = %#v", g.Questions[0].ChoiceNotes)
+	}
+}
+
+func TestTallyReadsGently(t *testing.T) {
+	ev := Evaluation{PerQuestion: []PerQuestion{{Score: 2}, {Score: 0}, {Score: 1}}}
+	if got := ev.Tally(); got != "1 of 3 · 2 to revisit" {
+		t.Fatalf("tally = %q", got)
+	}
+	if got := SizeLabel("trivial"); got != "Quick one" {
+		t.Fatalf("size = %q", got)
+	}
+}

@@ -135,7 +135,7 @@ func RangeDiff(base, head string) (Diff, error) {
 }
 
 func readDiff(base, head string, gitArgs ...string) (Diff, error) {
-	text, err := gitx.Output(gitArgs...)
+	text, err := diffText(gitArgs)
 	if err != nil {
 		return Diff{}, err
 	}
@@ -162,6 +162,17 @@ func readDiff(base, head string, gitArgs ...string) (Diff, error) {
 		Files: splitLines(names),
 		Stat:  strings.TrimSpace(stat),
 	}, nil
+}
+
+// diffText shows the whole function around each change, so questions can be
+// about what the change does to its callers. When that would be cut off, it
+// falls back to the plain diff: every changed line matters more than context.
+func diffText(gitArgs []string) (string, error) {
+	withContext := append([]string{gitArgs[0], "--function-context"}, gitArgs[1:]...)
+	if text, err := gitx.Output(withContext...); err == nil && len(text) <= maxDiffBytes {
+		return text, nil
+	}
+	return gitx.Output(gitArgs...)
 }
 
 func baseForNewBranch(head string) (string, error) {

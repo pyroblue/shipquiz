@@ -144,9 +144,9 @@ export default function DocsPage() {
             <li>Set <code className="font-mono text-ink">hooks.pre_push</code> to false to leave the hook installed but skip the quiz.</li>
           </ul>
           <p className="leading-relaxed text-muted">
-            You answer in the terminal by pressing 1, 2, or 3. The CLI immediately explains the answer and scores it
-            locally. Press <code className="font-mono text-ink">?</code> to reveal the answer and count that attempt as
-            incorrect.
+            You answer in the terminal by pressing 1, 2, or 3. Press <code className="font-mono text-ink">?</code> if
+            you&apos;re not sure; it counts as a miss. Answers are held until the end, then shipquiz walks through anything
+            you missed: why your pick was tempting, the right answer, and what the change does.
           </p>
         </section>
 
@@ -159,16 +159,30 @@ export default function DocsPage() {
             The diff is sent to your model provider, not to shipquiz.
           </p>
           <p className="leading-relaxed text-muted">
-            Reply with the selected numbers in question order, such as <code className="font-mono text-ink">2, 1, 3</code>.
-            A comment that is not an answer is left alone.
+            The pull request author ticks one answer per question, then ticks{" "}
+            <strong className="text-ink">Final answer, lock it in, I&apos;m ready to ship!</strong> About 30 seconds later
+            the same comment shows the result. On a miss, the comment shows how many are left to revisit, and the{" "}
+            <code className="font-mono text-ink">shipquiz</code> check&apos;s page explains each one. Tick{" "}
+            <strong className="text-ink">Try fresh questions on what I missed</strong> for new questions on the same
+            ideas.
+          </p>
+          <p className="leading-relaxed text-muted">
+            Only the author&apos;s ticks count. On pull requests from forks, where boxes can&apos;t be ticked, the author
+            replies with their picks in order instead, and replies{" "}
+            <code className="font-mono text-ink">retry</code> for fresh questions.
           </p>
           <CodeBlock
-            label="comment reply"
+            label="fork reply"
             code={`2, 1, 3`}
           />
           <p className="leading-relaxed text-muted">
-            When the reply answers the quiz, the workflow posts what was missing and marks the check passed or failed.
-            A failed quiz also fails the job. Set{" "}
+            The Action reads <code className="font-mono text-ink">.shipquiz.toml</code> from the pull request&apos;s base
+            commit, so a pull request can&apos;t change its own quiz settings. Only the{" "}
+            <code className="font-mono text-ink">SHIPQUIZ_BASE_URL</code> secret sets where the API key is sent.
+          </p>
+          <p className="leading-relaxed text-muted">
+            The answer key is sealed inside the comment, so grading is instant and needs no model call. A miss keeps
+            the check at action required; it doesn&apos;t fail the job. Set{" "}
             <code className="font-mono text-ink">SHIPQUIZ_LLM_API_KEY</code> to the model provider key.
             Optional secrets <code className="font-mono text-ink">SHIPQUIZ_PROVIDER</code> and{" "}
             <code className="font-mono text-ink">SHIPQUIZ_MODEL</code> override the workflow defaults.
@@ -207,8 +221,9 @@ export default function DocsPage() {
           <p className="leading-relaxed text-muted">
             Questions have to be about what this diff changes. They do not ask about the rest of the application.
             Most quizzes have 1–3 questions. Diffs with four or five distinct changes can have 4–5. Each question has
-            one correct choice and two plausible misconceptions. After a failed quiz, you can push anyway, retry the
-            missed questions, restart this quiz, or generate new questions.
+            one correct choice and two reasonable misreadings. A second, blind pass checks every answer key, and any
+            question it disagrees with is dropped. After a failed quiz, you can push anyway, try fresh questions on what
+            you missed, or start over with a new quiz.
             The quiz is skipped only when the diff is empty, when it only touches lockfiles, or when every file matches{" "}
             <code className="font-mono text-ink">skip_paths</code>.
           </p>
