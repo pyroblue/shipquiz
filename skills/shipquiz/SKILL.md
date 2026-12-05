@@ -23,7 +23,7 @@ The quiz is for the developer, not for you. Never answer it, hint at answers, or
      - Wait for their answers.
    - `passed`, `skipped`, or `nothing`: tell them `message`. No quiz is needed, so go ahead.
 4. Turn the answers into choice numbers (1, 2, or 3, or `?`) and run `shipquiz answer` with them in question order, like `shipquiz answer 2,1,3`. It grades locally and prints a review. Show the developer the whole review.
-5. Exit 0 means they passed. Push again: the hook won't ask about this change again.
+5. Exit 0 means they passed. Celebrate: lead your reply with the `🚢 ✅ 🎉  Cleared to ship!` line exactly as printed, emoji included, then push again. The hook won't ask about this change again.
 6. Exit 1 means they missed something. Offer the choices the output lists, and let the developer pick:
    - fresh questions on what they missed: `shipquiz quiz --json --retry`, then back to step 3
    - start over: `shipquiz quiz --json --again`

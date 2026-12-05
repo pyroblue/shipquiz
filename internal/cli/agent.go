@@ -260,14 +260,15 @@ func answerQuiz(out io.Writer, diff quiz.Diff, held bool, picks []int) int {
 	if !ev.Passed() {
 		ui.PrintReview(out, asked, answers)
 	}
-	ui.PrintResult(out, ev)
 	if ev.Passed() {
 		if held {
 			quiz.ClearHeldPush(root)
 		}
+		fmt.Fprintln(out, agentPassLine(ev.Tally()))
 		fmt.Fprintln(out, "\nPush again whenever you're ready. This change won't be asked again.")
 		return 0
 	}
+	ui.PrintResult(out, ev)
 	fmt.Fprintln(out, "\nWhat's next is the developer's call:")
 	fmt.Fprintln(out, "  shipquiz quiz --json --retry   fresh questions on what was missed")
 	fmt.Fprintln(out, "  shipquiz quiz --json --again   start over with a new quiz")
@@ -327,4 +328,9 @@ func questionsByID(questions []quiz.Question, ids []string) []quiz.Question {
 		}
 	}
 	return out
+}
+
+// agentPassLine is the headline an agent relays when the developer passes.
+func agentPassLine(tally string) string {
+	return fmt.Sprintf("🚢 ✅ 🎉  Cleared to ship! %s. You and this change are on the same page.", tally)
 }

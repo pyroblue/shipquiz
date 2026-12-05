@@ -89,8 +89,8 @@ const skillChat: ChatLine[] = [
     pause: 900,
   },
   { from: "you", text: "2", typed: true, pause: 600 },
-  { from: "agent", text: "1 of 1. You and this change are on the same page.", pause: 600 },
-  { from: "agent", text: "Cleared to ship. Pushing now.", pass: true, pause: 400 },
+  { from: "agent", text: "🚢 ✅ 🎉  Cleared to ship! 1 of 1. You and this change are on the same page.", pass: true, pause: 600 },
+  { from: "agent", text: "Pushing now.", pause: 400 },
 ];
 
 const typeMs = 28;

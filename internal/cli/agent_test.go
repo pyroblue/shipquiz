@@ -164,7 +164,7 @@ func TestAnswerGradesLocallyAndHoldsTheMenuForTheDeveloper(t *testing.T) {
 	if code := answerQuiz(&out, diff, false, []int{2}); code != 0 {
 		t.Fatalf("pass should exit 0:\n%s", out.String())
 	}
-	if !strings.Contains(out.String(), "cleared to ship") {
+	if !strings.Contains(out.String(), "🚢 ✅ 🎉  Cleared to ship! 2 of 2.") {
 		t.Fatalf("output = %s", out.String())
 	}
 	entry, _, _ = quiz.LoadEntry(key)
