@@ -137,6 +137,7 @@ export const homeCommands = [
 ];
 
 /** Short answers to what people ask before installing. */
+/** FAQ answers mark code with backticks; the page renders it as monospace. */
 export const faq: { question: string; answer: string }[] = [
   {
     question: "What does it cost?",
@@ -156,7 +157,7 @@ export const faq: { question: string; answer: string }[] = [
   {
     question: "Can I skip it?",
     answer:
-      "Yes. SHIPQUIZ_SKIP=1 git push or git push --no-verify skips one push, and after a miss you can push anyway. It's a seatbelt, not a lock.",
+      "Yes. `SHIPQUIZ_SKIP=1 git push` or `git push --no-verify` skips one push, and after a miss you can push anyway. It's a seatbelt, not a lock.",
   },
   {
     question: "What if a question is wrong?",
@@ -166,6 +167,6 @@ export const faq: { question: string; answer: string }[] = [
   {
     question: "I push from my editor or an agent.",
     answer:
-      "With no terminal to ask in, the hook holds the push and says how to take the quiz. Run shipquiz quiz once, or let your agent ask you, then push again.",
+      "With no terminal to ask in, the hook holds the push and says how to take the quiz. Run `shipquiz quiz` once, or let your agent ask you, then push again.",
   },
 ];
