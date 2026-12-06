@@ -111,7 +111,7 @@ func TestAgentQuizPrintsQuestionsWithoutTheAnswerKey(t *testing.T) {
 	}
 	if got.Title != "🚢 Answer these ShipQuiz questions before this change ships." ||
 		got.Questions[0].Header != "ShipQuiz 1/2" || got.Questions[1].Header != "ShipQuiz 2/2" ||
-		got.Questions[0].Prompt != got.Title+" Q1 of 2: A call keeps failing. How many tries now?" ||
+		got.Questions[0].Prompt != got.Title+"\n\nQ1 of 2: A call keeps failing. How many tries now?" ||
 		got.Questions[1].Prompt != "🚢 ShipQuiz Q2 of 2: What else changes?" {
 		t.Fatalf("framing = %q / %#v", got.Title, got.Questions)
 	}

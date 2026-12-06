@@ -165,14 +165,14 @@ func agentQuestions(generated quiz.Generated, questions []quiz.Question, round s
 }
 
 // agentPrompt is the question as a dialog shows it. The first one carries the
-// title; the rest still say ShipQuiz, in case they're shown on their own.
+// title, then a blank line so it breaks in markdown and plain text alike; the rest still say ShipQuiz, in case they're shown on their own.
 func agentPrompt(title, question string, n, total int) string {
 	place := fmt.Sprintf("Q%d of %d: ", n, total)
 	if total == 1 {
 		place = ""
 	}
 	if n == 1 {
-		return title + " " + place + question
+		return title + "\n\n" + place + question
 	}
 	return "🚢 ShipQuiz " + place + question
 }

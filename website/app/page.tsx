@@ -111,7 +111,7 @@ export default function HomePage() {
               The questions arrive as a comment with checkboxes. The author
               ticks an answer for each and locks it in. Miss one, and it&apos;s
               asked again right there. A check named{" "}
-              <code className="font-mono">shipquiz</code> turns green on a pass.
+              <code className="font-mono">shipquiz</code> turns green only on a pass.
             </p>
             <p className="command mt-4 border-t border-line pt-3 font-mono text-sm text-muted">
               shipquiz github-action

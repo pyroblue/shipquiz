@@ -162,7 +162,7 @@ export const faq: { question: string; answer: string }[] = [
   {
     question: "What if a question is wrong?",
     answer:
-      "Before you see a quiz, a second pass answers every question without the answer key and drops any it disagrees with. If none hold up, there's no quiz that time.",
+      "Before you see a quiz, a second pass answers every question without the answer key and drops any it disagrees with. If none hold up, there's no quiz that time. On a pull request, the `shipquiz` check goes gray and says the author wasn't quizzed, so green always means they passed.",
   },
   {
     question: "I push from my editor or an agent.",

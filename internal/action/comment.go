@@ -186,11 +186,11 @@ func renderPassed(blob string, m Marker, ev quiz.Evaluation) string {
 }
 
 func renderNothingToQuiz() string {
-	return commentTag + "## " + headingNothing + "\n\nThis change is empty or only touches skipped paths.\n"
+	return commentTag + "## " + headingNothing + "\n\nThis change is empty, or it only touches lockfiles or skipped paths. ShipQuiz won't block it, but the author wasn't quizzed.\n"
 }
 
 func renderNoQuiz() string {
-	return commentTag + "## " + headingNoQuiz + "\n\nI couldn't write questions I was confident about for this change, so it's clear to merge.\n"
+	return commentTag + "## " + headingNoQuiz + "\n\nNo questions survived validation. ShipQuiz won't block this change, but the author wasn't quizzed.\n"
 }
 
 func checkLink(m Marker, text string) string {

@@ -30,8 +30,8 @@ const (
 )
 
 // fakeModel answers the three prompts shipquiz sends.
-func fakeModel(t *testing.T) *httptest.Server {
-	right := map[string]bool{rightTimeout: true, rightAuthor: true, rightFresh: true}
+// The blind check picks the choices in right.
+func fakeModel(t *testing.T, right map[string]bool) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Messages []struct {
@@ -212,7 +212,12 @@ type flow struct {
 }
 
 func newFlow(t *testing.T) *flow {
-	base := prRepo(t, "")
+	return newFlowWith(t, "", map[string]bool{rightTimeout: true, rightAuthor: true, rightFresh: true})
+}
+
+// newFlowWith sets the base branch's .shipquiz.toml and the blind check's picks.
+func newFlowWith(t *testing.T, toml string, right map[string]bool) *flow {
+	base := prRepo(t, toml)
 	out, err := exec.Command("git", "rev-parse", "HEAD").Output()
 	if err != nil {
 		t.Fatal(err)
@@ -220,7 +225,7 @@ func newFlow(t *testing.T) *flow {
 	gh := &fakeGitHub{base: base, head: strings.TrimSpace(string(out)), checks: map[int64]*fakeCheck{}}
 	api := gh.server(t)
 	t.Cleanup(api.Close)
-	model := fakeModel(t)
+	model := fakeModel(t, right)
 	t.Cleanup(model.Close)
 	t.Setenv("GITHUB_API_URL", api.URL)
 	t.Setenv("GITHUB_TOKEN", "token")
@@ -369,6 +374,28 @@ func TestTickThroughAMissAndAPass(t *testing.T) {
 	if c := f.gh.latestCheck(); c.Conclusion != "success" || c.Title != "Cleared to ship" {
 		t.Fatalf("check = %#v", c)
 	}
+}
+
+// Green means the author passed a quiz, so no quiz must never be green.
+func TestNoQuestionsSurvivingIsNeutral(t *testing.T) {
+	f := newFlowWith(t, "", map[string]bool{"It fails the push": true, wrongAuthor: true})
+	f.open()
+	check := f.gh.latestCheck()
+	if check.Conclusion != "neutral" || check.Title != "Not quizzed: no questions survived validation" {
+		t.Fatalf("check = %+v", check)
+	}
+	mustContain(t, check.Summary, "The author did not take a quiz.")
+	mustContain(t, f.gh.quizComment(t).Body, headingNoQuiz, "the author wasn't quizzed")
+}
+
+func TestNothingToQuizIsNeutral(t *testing.T) {
+	f := newFlowWith(t, "skip_paths = [\"**\"]\n", nil)
+	f.open()
+	check := f.gh.latestCheck()
+	if check.Conclusion != "neutral" || check.Title != "Not quizzed: nothing to quiz" {
+		t.Fatalf("check = %+v", check)
+	}
+	mustContain(t, check.Summary, "The author did not take a quiz.")
 }
 
 func TestTwoPicksGetANoteAndKeepTheTicks(t *testing.T) {
