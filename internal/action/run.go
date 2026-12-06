@@ -156,6 +156,22 @@ func newSession(ctx context.Context, gh *GitHub, repo, apiKey string, pr int, ba
 	return &session{ctx: ctx, gh: gh, cfg: cfg, client: client, apiKey: apiKey, repo: repo, pr: pr}, true
 }
 
+// A green shipquiz check always means the author passed a quiz. When there was
+// no quiz, the check is neutral: GitHub doesn't block on it, and a reviewer can
+// see the author wasn't quizzed.
+var (
+	noQuizCheck = Check{
+		Conclusion: "neutral",
+		Title:      "Not quizzed: no questions survived validation",
+		Summary:    "The author did not take a quiz. ShipQuiz wrote questions twice, and its second pass rejected all of them.",
+	}
+	nothingToQuizCheck = Check{
+		Conclusion: "neutral",
+		Title:      "Not quizzed: nothing to quiz",
+		Summary:    "The author did not take a quiz. The diff is empty, or it only touches lockfiles or skipped paths.",
+	}
+)
+
 // postQuiz writes a quiz for the pull request's current diff. A push to the
 // pull request replaces the quiz in the same comment.
 func (s *session) postQuiz(base, head string) int {
@@ -170,7 +186,7 @@ func (s *session) postQuiz(base, head string) int {
 		return 1
 	}
 	if diff.Empty() || quiz.ShouldSkip(diff.Files, s.cfg.SkipPaths) {
-		if _, err := s.gh.CreateCheck(s.ctx, head, Check{Conclusion: "success", Title: "Nothing to quiz", Summary: "The diff is empty or only matches skip paths."}); err != nil {
+		if _, err := s.gh.CreateCheck(s.ctx, head, nothingToQuizCheck); err != nil {
 			fmt.Fprintf(os.Stderr, "shipquiz: check: %v\n", err)
 			return 1
 		}
@@ -185,7 +201,7 @@ func (s *session) postQuiz(base, head string) int {
 	generated, err := quiz.Generate(genCtx, s.client, s.cfg.Model, diff, s.cfg.QuestionStyle, s.cfg.Quiz.MinQuestions, s.cfg.Quiz.MaxQuestions)
 	if errors.Is(err, quiz.ErrNoConfidentQuiz) {
 		// Not the author's fault. Don't block the merge on a quiz we don't trust.
-		if _, err := s.gh.CreateCheck(s.ctx, head, Check{Conclusion: "neutral", Title: "No quiz this time", Summary: "ShipQuiz couldn't write questions it was confident about for this change."}); err != nil {
+		if _, err := s.gh.CreateCheck(s.ctx, head, noQuizCheck); err != nil {
 			fmt.Fprintf(os.Stderr, "shipquiz: check: %v\n", err)
 			return 1
 		}

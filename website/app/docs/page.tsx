@@ -165,6 +165,20 @@ export default function DocsPage() {
             page explains each one. Lock in again to pass.
           </p>
           <p className="leading-relaxed text-muted">
+            The <code className="font-mono text-ink">shipquiz</code> check is green only when the author passed a
+            quiz. With no quiz, it&apos;s gray (neutral), doesn&apos;t block merging, and its title says why:
+          </p>
+          <ul className="list-disc space-y-2 pl-5 leading-relaxed text-muted">
+            <li>
+              <strong className="text-ink">Not quizzed: no questions survived validation.</strong> ShipQuiz wrote
+              questions twice, and its second pass rejected all of them.
+            </li>
+            <li>
+              <strong className="text-ink">Not quizzed: nothing to quiz.</strong> The diff is empty, or it only touches
+              lockfiles or <code className="font-mono text-ink">skip_paths</code>.
+            </li>
+          </ul>
+          <p className="leading-relaxed text-muted">
             Only the author&apos;s ticks count. On pull requests from forks, where boxes can&apos;t be ticked, the author
             replies with their picks in order instead.
           </p>
@@ -226,7 +240,7 @@ export default function DocsPage() {
             Questions have to be about what this diff changes. They do not ask about the rest of the application.
             Most quizzes have 1–3 questions. Diffs with four or five distinct changes can have 4–5. Each question has
             one correct choice and two reasonable misreadings. A second, blind pass checks every answer key, and any
-            question it disagrees with is dropped. After a failed quiz, you can push anyway, try fresh questions on what
+            question it disagrees with is dropped. If none survive, there&apos;s no quiz for that change. After a failed quiz, you can push anyway, try fresh questions on what
             you missed, or start over with a new quiz.
             The quiz is skipped only when the diff is empty, when it only touches lockfiles, or when every file matches{" "}
             <code className="font-mono text-ink">skip_paths</code>.

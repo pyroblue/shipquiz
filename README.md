@@ -121,6 +121,11 @@ The pull request author ticks one answer per question, then ticks **Final answer
 - **Cleared to ship.** The check passes.
 - **Not quite yet.** The comment shows how many are left to revisit, then asks the missed questions again with the boxes cleared. The ones already right show ✅ and their answer. The details are on the `shipquiz` check's page, out of the conversation: what was picked, why it was tempting, the right answer, and what the change does. Lock in again to pass. The check stays `action_required` until they pass. A miss doesn't fail the job.
 
+The `shipquiz` check is green only when the author passed a quiz. With no quiz, it's gray (neutral), doesn't block merging, and its title says why:
+
+- **Not quizzed: no questions survived validation.** ShipQuiz wrote questions twice, and its second pass rejected all of them.
+- **Not quizzed: nothing to quiz.** The diff is empty, or it only touches lockfiles or `skip_paths`.
+
 If a question has no pick or two picks, the comment keeps the ticks and says which one to fix.
 
 Only the pull request author's ticks and replies count. GitHub lets anyone with write access tick boxes in a comment, but ShipQuiz ignores anyone else's. Boxes can't be ticked on pull requests from forks, so the author can reply with their picks in order instead, such as `2, 1, 3`. After a miss, they reply with picks for the questions asked again.
@@ -172,7 +177,7 @@ Questions have to be about what this diff changes. They do not ask about the res
 
 After a failed quiz, you can push anyway, try fresh questions on what you missed, or start over with a new quiz. Fresh questions test the same ideas from a new angle, so the answers you just read don't give them away. Push anyway remembers that you read the answers, so the next push of this diff is allowed.
 
-Before a quiz is shown, a second model call answers each question without the answer key. Any question where it disagrees with the key is dropped, because a wrong key or an ambiguous question shouldn't stand between you and a push. If no question survives twice, there's no quiz for that change.
+Before a quiz is shown, a second model call answers each question without the answer key. Any question where it disagrees with the key is dropped, because a wrong key or an ambiguous question shouldn't stand between you and a push. If no question survives twice, there's no quiz for that change, and on a pull request the check says so.
 
 The model sees the whole function around each change, not just the changed lines, so it can ask what the change does to the code around it. Very large diffs fall back to the changed lines only.
 
