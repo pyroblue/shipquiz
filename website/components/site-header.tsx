@@ -14,7 +14,7 @@ const links = [
 
 /**
  * Site header. The home page hides the wordmark until the phone menu opens.
- * `badge` is the GitHub repo badge: far left on wide screens, last in the phone menu.
+ * `badge` is the GitHub repo badge: far right on wide screens, last in the phone menu.
  */
 export function SiteHeader({ badge }: { badge: ReactNode }) {
   const pathname = usePathname();
@@ -50,7 +50,13 @@ export function SiteHeader({ badge }: { badge: ReactNode }) {
               SHIPQUIZ
             </Link>
           )}
-          <div className="hidden lg:block">{badge}</div>
+          <nav className="hidden gap-x-5 text-sm uppercase tracking-[0.06em] lg:flex">
+            {links.map((link) => (
+              <NavLink key={link.href} href={link.href} pathname={pathname}>
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
         <button
           type="button"
@@ -62,13 +68,7 @@ export function SiteHeader({ badge }: { badge: ReactNode }) {
         >
           {open ? <CloseIcon /> : <MenuIcon />}
         </button>
-        <nav className="hidden gap-x-5 text-sm uppercase tracking-[0.06em] lg:flex">
-          {links.map((link) => (
-            <NavLink key={link.href} href={link.href} pathname={pathname}>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="hidden lg:block">{badge}</div>
       </div>
       {open ? (
         <nav
