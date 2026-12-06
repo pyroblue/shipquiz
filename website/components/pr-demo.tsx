@@ -40,7 +40,7 @@ const frames: Frame[] = [
   { stage: "missed", ticks: {}, submit: false, pause: 2200 },
   { stage: "missed", ticks: { q1: 2 }, submit: false, pause: 700 },
   { stage: "missed", ticks: { q1: 2 }, submit: true, working: true, pause: 1600 },
-  { stage: "passed", ticks: {}, submit: false, pause: 4200 },
+  { stage: "passed", ticks: {}, submit: false, pause: 5200 },
 ];
 
 const headings: Record<Stage, string> = {
@@ -49,49 +49,43 @@ const headings: Record<Stage, string> = {
   passed: "🚢 ShipQuiz · Cleared to Ship 🫡 ✅",
 };
 
-/** Ocean blues and blue-greens for the splash. */
-const splashColors = ["#13506e", "#1d6f99", "#2a9d8f", "#3fb6c6", "#7fd1d9", "#b8e6ea"];
+/** Ocean blues and blue-greens for the bubbles. */
+const bubbleColors = ["#1d6f99", "#2a9d8f", "#3fb6c6", "#5aa9c9", "#7fd1d9"];
 
-/** Fixed drops, so every replay splashes the same way. */
-const drops = (() => {
+/** Fixed bubbles, so every replay rises the same way. */
+const bubbles = (() => {
   let seed = 7;
   const next = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  return Array.from({ length: 80 }, (_, i) => {
-    const size = 6 + next() * 12;
-    return {
-      left: `${50 + (next() - 0.5) * 80}%`,
-      width: size,
-      height: size * (1.1 + next() * 0.5),
-      color: splashColors[i % splashColors.length],
-      dx: `${(next() - 0.5) * 320}px`,
-      h: `${260 + next() * 300}px`,
-      dur: `${1.5 + next() * 0.8}s`,
-      delay: `${next() * 0.45}s`,
-    };
-  });
+  return Array.from({ length: 36 }, (_, i) => ({
+    left: `${4 + next() * 92}%`,
+    size: 8 + next() * 22,
+    color: bubbleColors[i % bubbleColors.length],
+    sway: `${8 + next() * 18}px`,
+    dur: `${2.6 + next() * 1.8}s`,
+    delay: `${next() * 1.6}s`,
+  }));
 })();
 
-/** A burst of water drops from the bottom of the comment. */
-function Splash() {
+/** Bubbles that float up from the bottom of the comment and pop near the top. */
+function Bubbles() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {drops.map((drop, i) => (
+      {bubbles.map((bubble, i) => (
         <span
           key={i}
-          className="splash-drop"
+          className="bubble"
           style={
             {
-              left: drop.left,
-              width: drop.width,
-              height: drop.height,
-              background: drop.color,
-              "--dx": drop.dx,
-              "--h": drop.h,
-              "--dur": drop.dur,
-              "--delay": drop.delay,
+              left: bubble.left,
+              width: bubble.size,
+              height: bubble.size,
+              "--c": bubble.color,
+              "--sway": bubble.sway,
+              "--dur": bubble.dur,
+              "--delay": bubble.delay,
             } as CSSProperties
           }
         />
@@ -250,7 +244,7 @@ export function PRDemo() {
         >
           <Comment frame={frame} />
         </div>
-        {frame.stage === "passed" && !reduced ? <Splash /> : null}
+        {frame.stage === "passed" && !reduced ? <Bubbles /> : null}
       </div>
       <CheckRow frame={frame} />
     </div>

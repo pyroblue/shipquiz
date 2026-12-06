@@ -306,35 +306,51 @@ dt.font-mono,
   white-space: nowrap;
 }
 
-/* Water drops that burst up from the bottom of the PR demo on a pass. */
-.splash-drop {
+/* Bubbles that float up through the PR demo on a pass. */
+.bubble {
   position: absolute;
-  bottom: -12px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  bottom: -32px;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent);
+  background:
+    radial-gradient(circle at 32% 30%, rgb(255 255 255 / 0.95) 0 14%, transparent 16%),
+    radial-gradient(circle at 50% 50%, transparent 55%, color-mix(in srgb, var(--c) 22%, transparent) 100%),
+    color-mix(in srgb, var(--c) 10%, transparent);
   opacity: 0;
-  animation: splash-up var(--dur) cubic-bezier(0.18, 0.72, 0.36, 1) var(--delay) both;
+  animation: bubble-rise var(--dur) cubic-bezier(0.35, 0.1, 0.55, 1) var(--delay) both;
 }
 
-@keyframes splash-up {
+@keyframes bubble-rise {
   0% {
-    transform: translate(0, 0) scale(0.5);
+    transform: translate(0, 0) scale(0.6);
     opacity: 0;
   }
   10% {
-    opacity: 0.95;
+    opacity: 0.9;
   }
-  48% {
-    transform: translate(calc(var(--dx) * 0.6), calc(var(--h) * -1)) scale(1);
-    opacity: 0.95;
+  30% {
+    transform: translate(var(--sway), -9rem) scale(0.9);
+  }
+  55% {
+    transform: translate(calc(var(--sway) * -1), -18rem) scale(1);
+  }
+  80% {
+    transform: translate(var(--sway), -27rem) scale(1);
+    opacity: 0.9;
+  }
+  /* A small pop at the top. */
+  92% {
+    transform: translate(0, -31rem) scale(1.25);
+    opacity: 0.5;
   }
   100% {
-    transform: translate(var(--dx), calc(var(--h) * -0.1)) scale(0.7);
+    transform: translate(0, -32rem) scale(1.4);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-drop {
+  .bubble {
     display: none;
   }
 }
