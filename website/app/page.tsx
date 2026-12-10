@@ -3,9 +3,9 @@ import { CodeBlock } from "@/components/code-block";
 import { QuizStack } from "@/components/quiz-stack";
 import { ShipLoop } from "@/components/ship-loop";
 import { ShipTitle } from "@/components/ship-title";
-import { PRDemo } from "@/components/pr-demo";
+import { DemoVideo } from "@/components/demo-video";
 import { AgentMarks, GitHubMark, GitMark } from "@/components/section-marks";
-import { SkillDemo, TerminalDemo } from "@/components/terminal-demo";
+import { SkillDemo } from "@/components/terminal-demo";
 import { commands, faq, homeCommands, installCommand, sourceBuild } from "@/lib/content";
 
 /** Marketing page: install the hook, the Action, or the agent skill. */
@@ -143,7 +143,14 @@ export default function HomePage() {
               question about the change. Answer it, and the push finishes.
             </p>
           </div>
-          <TerminalDemo />
+          <DemoVideo
+            label="terminal"
+            src="/site-hook.mp4"
+            poster="/site-hook.jpg"
+            width={1200}
+            height={1000}
+            description="A real git push: ShipQuiz asks two questions about a new PDF route, one answer misses that the route has no auth check, and the push is held. Pushed again and answered right, it goes through."
+          />
         </div>
       </section>
 
@@ -168,7 +175,14 @@ export default function HomePage() {
               </Link>
             </p>
           </div>
-          <PRDemo />
+          <DemoVideo
+            label="pull request"
+            src="/site-pr.mp4"
+            poster="/site-pr.jpg"
+            width={1520}
+            height={1620}
+            description="A real pull request: the author ticks answers in the ShipQuiz comment, misses the auth question, gets it back on its own, answers it right, and the checks go green."
+          />
         </div>
       </section>
 
