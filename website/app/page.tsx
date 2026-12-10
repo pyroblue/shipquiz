@@ -149,7 +149,7 @@ export default function HomePage() {
             poster="/site-hook.jpg"
             width={1200}
             height={1000}
-            description="A real git push: ShipQuiz asks two questions about a new PDF route, one answer misses that the route has no auth check, and the push is held. Pushed again and answered right, it goes through."
+            description="Two real git pushes. In the first, both answers about a new PDF route are right and the push goes through. In the second, one answer misses that the route has no auth check, and the push is held."
           />
         </div>
       </section>
