@@ -306,55 +306,6 @@ dt.font-mono,
   white-space: nowrap;
 }
 
-/* Bubbles that float up through the PR demo on a pass. */
-.bubble {
-  position: absolute;
-  bottom: -32px;
-  border-radius: 9999px;
-  border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent);
-  background:
-    radial-gradient(circle at 32% 30%, rgb(255 255 255 / 0.95) 0 14%, transparent 16%),
-    radial-gradient(circle at 50% 50%, transparent 55%, color-mix(in srgb, var(--c) 22%, transparent) 100%),
-    color-mix(in srgb, var(--c) 10%, transparent);
-  opacity: 0;
-  animation: bubble-rise var(--dur) cubic-bezier(0.35, 0.1, 0.55, 1) var(--delay) both;
-}
-
-@keyframes bubble-rise {
-  0% {
-    transform: translate(0, 0) scale(0.6);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.9;
-  }
-  30% {
-    transform: translate(var(--sway), -9rem) scale(0.9);
-  }
-  55% {
-    transform: translate(calc(var(--sway) * -1), -18rem) scale(1);
-  }
-  80% {
-    transform: translate(var(--sway), -27rem) scale(1);
-    opacity: 0.9;
-  }
-  /* A small pop at the top. */
-  92% {
-    transform: translate(0, -31rem) scale(1.25);
-    opacity: 0.5;
-  }
-  100% {
-    transform: translate(0, -32rem) scale(1.4);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bubble {
-    display: none;
-  }
-}
-
 /* Each agent mark turns in like a coin. */
 .agent-turn {
   animation: agent-turn 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
